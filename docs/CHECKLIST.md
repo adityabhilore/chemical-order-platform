@@ -433,6 +433,12 @@ Started 18-12-2026 after the owner approved Phase 8.
 - ✅ D-072: **Admin → Pages & policies**: edit Privacy Policy, Return & Refund Policy, About us, Terms and Shipping in the Word-style editor (headings, quotes, links), publish or unpublish, "Last updated" shown on the website
 - ✅ D-072 approved by the owner (20-12-2026); unused `InfoPagesCard.jsx` deleted
 
+### Project review fixes (31-12-2026)
+
+- ✅ **Bug fixed:** after sending an order request on a slow connection, the customer could land on the empty cart instead of the order page (the order was saved). The order page now opens before the cart is reloaded; `order-flow` tests this with a delayed page
+- ✅ `npm audit` back to 0: `mysql2` (installed by the Prisma command-line tool, not used by the app) set to 3.27.0 or newer in root `package.json` `overrides`
+- ✅ `.gitattributes`: files keep LF line endings on Windows, so a fresh download passes the Prettier check
+
 ## Phase 10: AWS deployment — ⏸️ on hold
 
 On hold by the owner's decision (20-12-2026). No AWS resources are planned, created or configured until the owner says to start. The code stays deployment-ready (settings from environment variables, `docs/PRODUCTION.md`).
