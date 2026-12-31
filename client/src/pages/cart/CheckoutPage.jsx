@@ -130,8 +130,13 @@ function CheckoutForm({ cart, addresses, onAddressesChange }) {
   async function onSubmit(values) {
     try {
       const { order } = await api.post('/orders', values);
-      reloadCart(); // the server emptied the cart
-      navigate(`/account/orders/${order.orderNumber}`, { replace: true, state: { placed: true } });
+      // Open the order page FIRST, then load the (now empty) cart: the other way round, an
+      // empty cart could arrive before the order page and send the customer to /cart.
+      await navigate(`/account/orders/${order.orderNumber}`, {
+        replace: true,
+        state: { placed: true },
+      });
+      reloadCart();
     } catch (error) {
       if (error.code === 'CART_CHANGED' || error.code === 'CART_EMPTY') {
         toast.error(error.message);

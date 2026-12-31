@@ -180,8 +180,15 @@ await page.getByLabel(/Note to our team/).fill('Please send the COA with the goo
 await page.screenshot({ path: `${OUT}/checkout-1280.png`, fullPage: true });
 
 // ---- Send ---------------------------------------------------------------------------------------
+// Slow connection: the order page's code arrives after the emptied cart. The customer must
+// still reach the order page, not the empty cart.
+await page.route(/OrderDetailPage.*\.js/, async (route) => {
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  await route.continue();
+});
 await page.getByRole('button', { name: 'Send order request' }).click();
 await page.waitForURL(/\/account\/orders\/ORQ-\d{4}-\d{6}$/, { timeout: 10000 });
+await page.unroute(/OrderDetailPage.*\.js/);
 const orderNumber = page.url().split('/').pop();
 check('placed: success message', await visible(page.getByText('Your order request was sent')));
 check('placed: pending', await visible(page.locator('h1').getByText('Pending')));
