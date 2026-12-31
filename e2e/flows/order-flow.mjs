@@ -102,6 +102,11 @@ check(
 );
 await buyBox.getByRole('button', { name: /^Add to cart/ }).click();
 check('price box: adds to the cart', await visible(buyBox.getByText('1 in your cart')));
+check(
+  'messages: never more than 2 at once (D-075)',
+  (await page.getByRole('button', { name: 'Dismiss notification', includeHidden: true }).count()) <=
+    2,
+);
 await visible(drum.getByText('1 in your cart'));
 check('panel: 2 lines after second add', (await panel().locator('li article').count()) === 2);
 check(
@@ -382,6 +387,32 @@ check('phone: add from pack card', await visible(card.getByText('2 in your cart'
 const noScroll = async () =>
   (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) === 0;
 check('phone: product page no sideways scroll', await noScroll());
+// Order bar: adds the pack chosen in the price box (D-075)
+await panel().getByRole('button', { name: 'Keep shopping' }).click();
+await panel().waitFor({ state: 'hidden' });
+const orderBar = page.getByRole('region', { name: 'Quick order' });
+await page.getByRole('heading', { name: 'Description' }).scrollIntoViewIfNeeded();
+check(
+  'phone: order bar shows pack, price and quantity',
+  (await visible(orderBar.getByRole('button', { name: /^Add 2 to cart/ }))) &&
+    (await orderBar.innerText()).includes('2.5 L Glass bottle') &&
+    (await orderBar.innerText()).includes('₹1,500.00 per pack'),
+);
+check(
+  'phone: messages appear above the order bar',
+  await page.evaluate(() => {
+    const barTop = document.querySelector('[data-order-bar]').getBoundingClientRect().top;
+    return [...document.querySelectorAll('[data-toasts] > *')].every(
+      (toast) => toast.getBoundingClientRect().bottom <= barTop,
+    );
+  }),
+);
+await page.screenshot({ path: `${OUT}/product-bar-360.png` });
+await orderBar.getByRole('button', { name: /^Add 2 to cart/ }).click();
+check(
+  'phone: order bar adds to the cart',
+  (await visible(panel())) && (await visible(card.getByText('4 in your cart'))),
+);
 await page.goto(`${BASE}/cart`, { waitUntil: 'networkidle' });
 check('phone: cart no sideways scroll', await noScroll());
 await page.screenshot({ path: `${OUT}/cart-360.png`, fullPage: true });

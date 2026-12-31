@@ -252,6 +252,18 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* Phone order bar on a product page: keyboard focus never ends up behind it */
+  @media (width < 64rem) {
+    html:has([data-order-bar]) {
+      scroll-padding-bottom: 5.5rem;
+    }
+
+    /* …and messages appear above it */
+    html:has([data-order-bar]) [data-toasts] {
+      margin-bottom: 4rem;
+    }
+  }
+
   body {
     @apply bg-white font-sans text-neutral-900 antialiased;
     font-feature-settings: 'ss01';

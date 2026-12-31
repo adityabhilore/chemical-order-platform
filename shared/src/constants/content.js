@@ -1,14 +1,13 @@
 // Fixed lists for Phase 8: site content, information pages, blog and enquiries.
 
 /**
- * Information pages (keys match the ContentPageKey enum) and their web addresses.
- * `inMainMenu`: always listed in the website's main menu (the page says "not published
- * yet" until Admin publishes it). About us joins the menu only once published.
+ * Information pages (keys match the ContentPageKey enum) and their web addresses. Once
+ * published, About us joins the main menu and the others are listed in the footer (D-075).
  */
 export const CONTENT_PAGES = Object.freeze([
   { key: 'ABOUT', slug: 'about', title: 'About us' },
-  { key: 'PRIVACY', slug: 'privacy-policy', title: 'Privacy Policy', inMainMenu: true },
-  { key: 'RETURNS', slug: 'returns-policy', title: 'Return & Refund Policy', inMainMenu: true },
+  { key: 'PRIVACY', slug: 'privacy-policy', title: 'Privacy Policy' },
+  { key: 'RETURNS', slug: 'returns-policy', title: 'Return & Refund Policy' },
   { key: 'TERMS', slug: 'terms', title: 'Terms and conditions' },
   { key: 'SHIPPING', slug: 'shipping-policy', title: 'Shipping and delivery' },
 ]);

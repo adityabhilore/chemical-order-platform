@@ -117,6 +117,13 @@ await page.getByRole('button', { name: 'Search', exact: true }).click();
 await page.waitForURL(/q=67-64-1/);
 check('search: by CAS', await waitCards(1));
 check(
+  'few products: one result fills the row (D-075)',
+  await cards()
+    .first()
+    .evaluate((card) => card.clientWidth > card.closest('section').clientWidth * 0.95),
+);
+await page.screenshot({ path: `${OUT}/list-one-1280.png` });
+check(
   'search: chip',
   await page.getByRole('button', { name: 'Remove filter: Search: 67-64-1' }).isVisible(),
 );
@@ -294,10 +301,27 @@ check(
 await page.getByRole('link', { name: 'Browse all products' }).click();
 check('detail: 404 back to list', await waitCards(3));
 
+// ---- Small laptop: the page links are in the header, not behind the menu button (D-075) --
+await page.setViewportSize({ width: 1024, height: 768 });
+check(
+  '1024 px: page links visible, no menu button, brand name complete',
+  (await page.getByRole('banner').getByRole('link', { name: 'Contact' }).isVisible()) &&
+    !(await page.getByRole('button', { name: 'Open menu' }).isVisible()) &&
+    (await page
+      .getByRole('banner')
+      .locator('.brand-wordmark')
+      .first()
+      .evaluate((name) => name.scrollWidth <= name.clientWidth)),
+);
+await page.screenshot({ path: `${OUT}/list-1024.png` });
+
 // ---- Phone: filter drawer ----------------------------------------------------
 await page.setViewportSize({ width: 360, height: 780 });
 await page.goto(BASE + '/products', { waitUntil: 'networkidle' });
 check('phone: side panel hidden', !(await page.locator('aside').isVisible()));
+const firstCardTop = (await cards().first().boundingBox()).y;
+check('phone: products start in the top half', firstCardTop < 390, `${firstCardTop}px`);
+await page.screenshot({ path: `${OUT}/list-top-360.png` });
 await page.getByRole('button', { name: /^Filters/ }).click();
 const drawer = page.locator('dialog[open]');
 await drawer.waitFor();
@@ -334,6 +358,33 @@ check(
   (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) === 0,
 );
 await page.screenshot({ path: `${OUT}/detail-360.png`, fullPage: true });
+const orderBar = page.getByRole('region', { name: 'Quick order' });
+const barShown = (state) =>
+  orderBar.waitFor({ state, timeout: 3000 }).then(
+    () => true,
+    () => false,
+  );
+await page.getByRole('heading', { name: 'Description' }).scrollIntoViewIfNeeded();
+check(
+  'phone detail: order bar when the button is off the screen',
+  (await barShown('visible')) &&
+    (await orderBar.getByRole('link', { name: 'Log in to order' }).isVisible()),
+);
+await page.screenshot({ path: `${OUT}/detail-bar-360.png` });
+await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+check(
+  'phone detail: order bar stops above the footer',
+  await page.evaluate(
+    () =>
+      document.querySelector('[data-order-bar]').getBoundingClientRect().bottom <=
+      document.querySelector('footer').getBoundingClientRect().top + 1,
+  ),
+);
+await page
+  .getByRole('region', { name: 'Price and order' })
+  .getByRole('link', { name: 'Log in to order' })
+  .scrollIntoViewIfNeeded();
+check('phone detail: order bar gone when the button is visible', await barShown('hidden'));
 
 // Home on a phone: an uploaded photo is shown (it was desktop-only before D-074)
 await page.route('**/api/v1/site', async (route) => {

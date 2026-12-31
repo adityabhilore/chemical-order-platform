@@ -78,7 +78,7 @@ export function PublicHeader() {
       <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4 lg:h-18 xl:gap-6">
         <div className="flex min-w-0 items-center gap-4 xl:gap-8">
           <Logo />
-          <nav aria-label="Main" className="hidden items-center gap-1 xl:flex">
+          <nav aria-label="Main" className="hidden items-center lg:flex xl:gap-1">
             {navItems.map((item) => (
               <NavLink key={item.to} to={item.to} className={navLinkClass}>
                 {item.label}
@@ -87,7 +87,7 @@ export function PublicHeader() {
           </nav>
         </div>
 
-        {/* Search and cart at every width; account buttons from 1024 px; page links from 1280 px */}
+        {/* One search and one cart button for every screen width; the rest changes at 1024 px */}
         <div className="flex shrink-0 items-center justify-end sm:gap-1 lg:gap-2">
           <IconButton
             ref={searchButton}
@@ -103,7 +103,7 @@ export function PublicHeader() {
             label="Open menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
-            className="xl:hidden"
+            className="lg:hidden"
           />
           <div className="hidden items-center gap-2 lg:flex">
             {status === 'loading' && <Skeleton className="h-9 w-36 rounded-lg" />}
@@ -122,7 +122,7 @@ export function PublicHeader() {
 
       {searchOpen && <HeaderSearch id={searchId} onClose={closeSearch} />}
 
-      {/* Menu below 1280 px */}
+      {/* Menu below 1024 px */}
       <Drawer open={menuOpen} onClose={closeMenu} label="Menu" className="bg-white">
         <div className="flex h-full flex-col">
           <div className="flex h-16 items-center justify-between border-b border-neutral-100 px-4">

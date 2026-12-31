@@ -4,7 +4,7 @@ import { useParams } from 'react-router';
 import { DOCUMENT_TYPES } from '@bhilore/shared/constants/catalogue';
 import { AddToCart } from '../../../components/catalogue/AddToCart.jsx';
 import { BuyBox } from '../../../components/catalogue/BuyBox.jsx';
-import { ProductCard } from '../../../components/catalogue/ProductCard.jsx';
+import { ProductGrid } from '../../../components/catalogue/ProductGrid.jsx';
 import { ProductImage } from '../../../components/catalogue/ProductImage.jsx';
 import { Price } from '../../../components/catalogue/Price.jsx';
 import { Container } from '../../../components/layout/Container.jsx';
@@ -30,6 +30,7 @@ const DOCUMENT_LABELS = Object.fromEntries(DOCUMENT_TYPES.map((item) => [item.va
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const query = useApiQuery(`/catalogue/products/${encodeURIComponent(slug)}`);
+  const [barSlot, setBarSlot] = useState(null);
 
   if (query.error) {
     const missing = query.error.status === 404;
@@ -104,10 +105,11 @@ export default function ProductDetailPage() {
           ]}
         />
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+        {/* From 1024 px the facts sit under the photo; on phones they come after the price box */}
+        <div className="mt-6 grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-6">
           <Gallery key={product.id} images={product.images} />
 
-          <div className="min-w-0">
+          <div className="min-w-0 lg:row-span-2">
             <p className="text-sm font-medium text-primary-700">{category.name}</p>
             <h1 className="mt-2 font-display text-3xl leading-tight font-semibold text-neutral-950 sm:text-4xl">
               {product.name}
@@ -122,26 +124,31 @@ export default function ProductDetailPage() {
             )}
 
             {product.variants.length > 0 ? (
-              <BuyBox key={product.id} product={product}>
+              <BuyBox key={product.id} product={product} barSlot={barSlot}>
                 <ProductEnquiryActions product={product} />
               </BuyBox>
             ) : (
               <ProductEnquiryActions product={product} />
             )}
-
-            {facts.length > 0 && (
-              <dl className="mt-6 grid gap-x-6 gap-y-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-5 sm:grid-cols-2">
-                {facts.map(([label, value, mono]) => (
-                  <div key={label}>
-                    <dt className="text-xs font-medium text-neutral-600">{label}</dt>
-                    <dd className={cn('mt-0.5 text-sm text-neutral-900', mono && 'font-mono')}>
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
           </div>
+
+          {facts.length > 0 && (
+            <dl className="grid gap-x-6 gap-y-3 self-start rounded-2xl border border-neutral-200 bg-neutral-50 p-5 sm:grid-cols-2 lg:col-start-1 lg:row-start-2">
+              {facts.map(([label, value, mono]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-xs font-medium text-neutral-600">{label}</dt>
+                  <dd
+                    className={cn(
+                      'mt-0.5 text-sm wrap-anywhere text-neutral-900',
+                      mono && 'font-mono',
+                    )}
+                  >
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
 
         <section id="packs" aria-labelledby="packs-heading" className="mt-14 scroll-mt-24">
@@ -238,16 +245,13 @@ export default function ProductDetailPage() {
             >
               More in {category.name}
             </h2>
-            <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {related.map((item) => (
-                <li key={item.id}>
-                  <ProductCard product={item} />
-                </li>
-              ))}
-            </ul>
+            <ProductGrid products={related} className="mt-6" />
           </section>
         )}
       </Container>
+
+      {/* Phone order bar: filled by the price box while its own button is off the screen */}
+      <div ref={setBarSlot} className="sticky bottom-0 z-30 lg:hidden" />
     </>
   );
 }

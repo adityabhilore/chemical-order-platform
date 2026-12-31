@@ -7,7 +7,8 @@ const ALIGN = { left: 'text-left', right: 'text-right', center: 'text-center' };
 
 /**
  * Table with built-in loading (skeleton), empty and error states.
- * On small screens it scrolls horizontally (brief: admin tables usable on mobile).
+ * On small screens it scrolls horizontally (brief: admin tables usable on mobile), or, with
+ * `renderCard={(row) => …}`, each row is a card below 1024 px (no sideways scrolling).
  *
  * <DataTable
  *   caption="Brands"                      // read by screen readers
@@ -29,6 +30,7 @@ export function DataTable({
   empty = {},
   skeletonRows = 5,
   minWidthClass = 'min-w-[40rem]',
+  renderCard,
   className,
 }) {
   if (error) {
@@ -57,7 +59,7 @@ export function DataTable({
     );
   }
 
-  return (
+  const table = (
     // tabIndex + role + label: keyboard users can scroll the table sideways (WCAG 2.1.1)
     <div
       role="region"
@@ -67,6 +69,7 @@ export function DataTable({
       className={cn(
         // relative: keeps screen-reader-only labels inside the scroll box (no page-wide scroll)
         'relative overflow-x-auto rounded-2xl border border-neutral-200/80 bg-white shadow-sm',
+        renderCard && 'hidden lg:block',
         className,
       )}
     >
@@ -122,5 +125,25 @@ export function DataTable({
       </table>
       {loading && <span className="sr-only">Loading…</span>}
     </div>
+  );
+  if (!renderCard) return table;
+
+  return (
+    <>
+      {table}
+      <ul aria-label={caption} aria-busy={loading} className="grid gap-3 sm:grid-cols-2 lg:hidden">
+        {loading
+          ? Array.from({ length: skeletonRows }, (_, index) => (
+              <li key={`skeleton-${index}`}>
+                <Skeleton className="h-32 rounded-2xl" />
+              </li>
+            ))
+          : rows.map((row) => (
+              <li key={row[rowKey]} className="min-w-0">
+                {renderCard(row)}
+              </li>
+            ))}
+      </ul>
+    </>
   );
 }

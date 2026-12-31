@@ -329,7 +329,24 @@ check(
   !(await statusFilter.isVisible()) &&
     (await page.getByRole('button', { name: 'Filters (1)' }).isVisible()),
 );
-await page.screenshot({ path: `${OUT}/products-360.png` });
+const productCards = page.getByRole('list', { name: 'Products' }).getByRole('listitem');
+check(
+  'phone: products are cards, not a wide table (D-075)',
+  (await productCards.count()) > 0 &&
+    (await productCards.first().getByRole('link').isVisible()) &&
+    !(await page.getByRole('table', { name: 'Products' }).isVisible()),
+);
+await page.getByRole('button', { name: 'Filters (1)' }).click();
+await statusFilter.selectOption('');
+await page.getByRole('button', { name: 'Hide filters' }).click();
+await page.waitForLoadState('networkidle');
+await page.screenshot({ path: `${OUT}/products-360.png`, fullPage: true });
+await productCards.filter({ hasText: 'Acetone' }).click();
+await page.waitForURL(/\/admin\/products\/[0-9a-f-]{36}$/);
+check(
+  'phone: tapping a card opens the product',
+  await visible(page.getByRole('heading', { level: 1, name: 'Acetone' })),
+);
 await page.goto(`${BASE}/admin`, { waitUntil: 'networkidle' });
 await page.screenshot({ path: `${OUT}/dashboard-360.png`, fullPage: true });
 

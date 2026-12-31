@@ -15,6 +15,37 @@ import { PageTitle } from '../../../site/PageTitle.jsx';
 
 const PAGE_SIZE = 20;
 
+/** Phones and tablets: one product as a card; the whole card opens the edit page. */
+function ProductRowCard({ product }) {
+  return (
+    <article className="relative flex h-full gap-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm">
+      <Thumbnail src={product.image?.url} width={56} className="size-14 shrink-0" />
+      <div className="min-w-0 flex-1 text-sm">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="min-w-0 font-medium wrap-anywhere text-neutral-900">
+            <Link
+              to={`/admin/products/${product.id}`}
+              className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-primary-500"
+            >
+              {product.name}
+            </Link>
+          </h2>
+          <ProductStatusBadge status={product.status} />
+        </div>
+        <p className="mt-0.5 text-xs text-neutral-600">
+          {[product.category.name, product.casNumber && `CAS ${product.casNumber}`]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
+          <PriceRange {...product} />
+          <SourceBadge sourceType={product.sourceType} />
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export default function ProductListPage() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({ status: '', categoryId: '', sourceType: '' });
@@ -149,6 +180,7 @@ export default function ProductListPage() {
         error={list.error}
         onRetry={list.reload}
         minWidthClass="min-w-[62rem]"
+        renderCard={(row) => <ProductRowCard product={row} />}
         empty={
           filtered
             ? {

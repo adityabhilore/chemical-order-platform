@@ -2,20 +2,33 @@
 // Nothing is hardcoded (rule 9): a section only appears when the API returns items for it.
 import { ArrowUpRight, FlaskConical } from 'lucide-react';
 import { Link } from 'react-router';
-import { ProductCard, ProductCardSkeleton } from '../../../components/catalogue/ProductCard.jsx';
+import { ProductCardSkeleton } from '../../../components/catalogue/ProductCard.jsx';
+import { ProductGrid } from '../../../components/catalogue/ProductGrid.jsx';
 import { Container } from '../../../components/layout/Container.jsx';
 import { SectionHeading } from '../../../components/storefront/SectionHeading.jsx';
 import { ErrorState, LoadingRegion, Skeleton } from '../../../components/ui';
 import { useApiQuery } from '../../../hooks/useApiQuery.js';
+import { cn } from '../../../lib/cn.js';
 
 const MAX_CATEGORIES = 8;
 const FEATURED_COUNT = 4;
 
-function CategoryTile({ category }) {
+/** With fewer than 4 categories the tiles get wider (and lower), so the row is always full. */
+const CATEGORY_LAYOUTS = {
+  1: { grid: null, tile: 'aspect-video sm:aspect-auto sm:h-52' },
+  2: { grid: 'grid-cols-2', tile: 'aspect-4/3 sm:aspect-auto sm:h-52' },
+  3: { grid: 'grid-cols-2 sm:grid-cols-3', tile: 'aspect-4/3' },
+};
+const DEFAULT_CATEGORY_LAYOUT = { grid: 'grid-cols-2 lg:grid-cols-4', tile: 'aspect-4/3' };
+
+function CategoryTile({ category, className }) {
   return (
     <Link
       to={`/products?category=${category.slug}`}
-      className="group relative block aspect-4/3 overflow-hidden rounded-2xl bg-primary-800 shadow-sm transition-shadow hover:shadow-lg"
+      className={cn(
+        'group relative block overflow-hidden rounded-2xl bg-primary-800 shadow-sm transition-shadow hover:shadow-lg',
+        className,
+      )}
     >
       {/* Categories have no photo (owner's choice): a brand-coloured tile with an icon */}
       <div
@@ -54,7 +67,10 @@ function CategoryTile({ category }) {
  */
 export function CategoriesSection() {
   const { data, error, reload } = useApiQuery('/catalogue/filters');
-  const shown = (data?.categories ?? []).filter((category) => category.showOnHome !== false);
+  const shown = (data?.categories ?? [])
+    .filter((category) => category.showOnHome !== false)
+    .slice(0, MAX_CATEGORIES);
+  const layout = CATEGORY_LAYOUTS[shown.length] ?? DEFAULT_CATEGORY_LAYOUT;
 
   if (data && shown.length === 0) return null;
 
@@ -80,10 +96,10 @@ export function CategoriesSection() {
             ))}
           </LoadingRegion>
         ) : (
-          <ul className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-4">
-            {shown.slice(0, MAX_CATEGORIES).map((category) => (
-              <li key={category.slug} className="min-w-0 max-sm:only:col-span-2">
-                <CategoryTile category={category} />
+          <ul className={cn('mt-8 grid gap-3 sm:mt-10 sm:gap-5', layout.grid)}>
+            {shown.map((category) => (
+              <li key={category.slug} className="min-w-0">
+                <CategoryTile category={category} className={layout.tile} />
               </li>
             ))}
           </ul>
@@ -123,13 +139,7 @@ export function FeaturedProductsSection() {
             ))}
           </LoadingRegion>
         ) : (
-          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {data.items.map((product) => (
-              <li key={product.id}>
-                <ProductCard product={product} headingLevel="h3" />
-              </li>
-            ))}
-          </ul>
+          <ProductGrid products={data.items} className="mt-8 sm:mt-10" />
         )}
       </Container>
     </section>

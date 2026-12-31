@@ -7,6 +7,7 @@ import { Container } from '../../../components/layout/Container.jsx';
 import { SectionHeading } from '../../../components/storefront/SectionHeading.jsx';
 import { ButtonLink, LoadingRegion, buttonStyles } from '../../../components/ui';
 import { useApiQuery } from '../../../hooks/useApiQuery.js';
+import { cn } from '../../../lib/cn.js';
 import { formatPhone } from '../../../lib/format.js';
 import { highlightIcon } from '../../../site/highlightIcons.js';
 import { useSite } from '../../../site/site-context.js';
@@ -108,6 +109,7 @@ export function HowItWorks() {
 }
 
 const BLOG_TEASER_COUNT = 3;
+const ARTICLE_GRIDS = { 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' }; // 1 = one wide card
 
 /** Latest articles. Hidden when nothing is published (or the blog cannot be loaded). */
 export function LatestArticles() {
@@ -134,10 +136,10 @@ export function LatestArticles() {
             ))}
           </LoadingRegion>
         ) : (
-          <ul className="mt-10 grid gap-6 md:grid-cols-3">
+          <ul className={cn('mt-8 grid gap-6 sm:mt-10', ARTICLE_GRIDS[data.items.length])}>
             {data.items.map((post) => (
-              <li key={post.id}>
-                <BlogCard post={post} />
+              <li key={post.id} className="min-w-0">
+                <BlogCard post={post} wide={data.items.length === 1} />
               </li>
             ))}
           </ul>

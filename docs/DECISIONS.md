@@ -595,9 +595,19 @@ Replaces the opening-page part of D-069. Opening the website (`/`) now goes to t
 ## D-074 · Design improvements: buy box, header search, shorter phone pages — Accepted (owner, 31-12-2026)
 
 - **Product page:** the price box at the top has the pack choice (buttons; a list when there are more than 6 packs), price, minimum order, availability, quantity and **Add to cart**. Packs without a confirmed price show "Request a Quote". The full pack table stays below.
-- **Header search:** a search button on every website page opens a search row (name or CAS number) that leads to the product list. To make room, the page links are behind the menu button below 1280 px (before: 1024 px); Log in / Create account stay visible from 1024 px.
+- **Header search:** a search button on every website page opens a search row (name or CAS number) that leads to the product list.
 - **Home page on phones:** shorter (compact rows instead of large cards, category tiles two per row, less empty space). A hero photo uploaded in the admin panel now shows on phones and tablets too; the drawn picture stays desktop-only.
 - **Order progress:** only reached steps have a tick; later steps show their number.
 - **Headings:** every page title on the website uses the display font (rule for `h1` in `.theme-store`); the admin panel is unchanged.
 - **Buttons next to a form field** use the new size `field` (44 px, the same height as the field).
 - **Admin:** on the order page, source and seller are under the product name, so all amounts fit at 1280 px. On phones, list filters are behind a "Filters" button that shows how many are in use.
+
+## D-075 · Policies only in the footer, phone order bar, layouts for few items — Accepted (owner, 31-12-2026)
+
+- **Main menu:** Privacy Policy and Return & Refund Policy are no longer in the menu; published policies are in the footer under "Information" (changes the menu part of D-067). An unpublished policy is not linked anywhere; its address still shows "not available yet".
+- **Product page on phones and tablets:** while the order button of the price box is off the screen, a bar at the bottom shows the chosen pack, its price per pack and the button (visitors: "Log in to order"). It stops above the footer. It never shows a calculated total (the server calculates totals).
+- **Product page from 1024 px:** CAS number, formula and other facts are under the photo.
+- **Products page on phones:** smaller title, no introduction text, search box and button on one line, so products start higher.
+- **Few items:** 1 or 2 products are wide cards (photo beside the text); 1 to 3 categories are wider tiles; on the home page a single article is a wide card. With more items the normal grid returns by itself.
+- **Messages (toasts):** at most 2 at once; the oldest message goes first, errors are kept as long as possible.
+- **Admin → Products below 1024 px:** cards instead of a wide table (`renderCard` of `DataTable`; other lists can use it too).

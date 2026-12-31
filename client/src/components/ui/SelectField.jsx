@@ -9,6 +9,7 @@ import { CONTROL_CLASSES, controlBorder, describedBy, useFieldIds } from './fiel
  */
 export function SelectField({
   label,
+  labelClassName,
   hint,
   error,
   required,
@@ -24,6 +25,7 @@ export function SelectField({
   return (
     <Field
       label={label}
+      labelClassName={labelClassName}
       hint={hint}
       error={error}
       required={required}

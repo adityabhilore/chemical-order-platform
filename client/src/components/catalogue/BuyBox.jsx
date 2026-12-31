@@ -22,7 +22,8 @@ function minimumOrder({ minOrderQty, orderQtyStep }) {
   return orderQtyStep > 1 ? `${packs}, in steps of ${formatNumber(orderQtyStep)}` : packs;
 }
 
-export function BuyBox({ product, children }) {
+/** `barSlot`: where the phone order bar is drawn (see OrderBar). */
+export function BuyBox({ product, barSlot, children }) {
   const { variants } = product;
   const [selectedId, setSelectedId] = useState(variants[0].id);
   const selected = variants.find((variant) => variant.id === selectedId) ?? variants[0];
@@ -45,7 +46,13 @@ export function BuyBox({ product, children }) {
 
       <div className="mt-4">
         {/* key: another pack starts again with its own minimum quantity */}
-        <AddToCart key={selected.id} productName={product.name} variant={selected} prominent />
+        <AddToCart
+          key={selected.id}
+          productName={product.name}
+          variant={selected}
+          prominent
+          barSlot={barSlot}
+        />
       </div>
       {variants.length > 1 && (
         <a

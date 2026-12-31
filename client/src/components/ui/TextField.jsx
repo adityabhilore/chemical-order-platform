@@ -9,6 +9,7 @@ import { CONTROL_CLASSES, controlBorder, describedBy, useFieldIds } from './fiel
  */
 export function TextField({
   label,
+  labelClassName,
   hint,
   error,
   required,
@@ -23,6 +24,7 @@ export function TextField({
   return (
     <Field
       label={label}
+      labelClassName={labelClassName}
       hint={hint}
       error={error}
       required={required}
