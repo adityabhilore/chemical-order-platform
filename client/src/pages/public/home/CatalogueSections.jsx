@@ -2,20 +2,33 @@
 // Nothing is hardcoded (rule 9): a section only appears when the API returns items for it.
 import { ArrowUpRight, FlaskConical } from 'lucide-react';
 import { Link } from 'react-router';
-import { ProductCard, ProductCardSkeleton } from '../../../components/catalogue/ProductCard.jsx';
+import { ProductCardSkeleton } from '../../../components/catalogue/ProductCard.jsx';
+import { ProductGrid } from '../../../components/catalogue/ProductGrid.jsx';
 import { Container } from '../../../components/layout/Container.jsx';
 import { SectionHeading } from '../../../components/storefront/SectionHeading.jsx';
 import { ErrorState, LoadingRegion, Skeleton } from '../../../components/ui';
 import { useApiQuery } from '../../../hooks/useApiQuery.js';
+import { cn } from '../../../lib/cn.js';
 
 const MAX_CATEGORIES = 8;
 const FEATURED_COUNT = 4;
 
-function CategoryTile({ category }) {
+/** With fewer than 4 categories the tiles get wider (and lower), so the row is always full. */
+const CATEGORY_LAYOUTS = {
+  1: { grid: null, tile: 'aspect-video sm:aspect-auto sm:h-52' },
+  2: { grid: 'grid-cols-2', tile: 'aspect-4/3 sm:aspect-auto sm:h-52' },
+  3: { grid: 'grid-cols-2 sm:grid-cols-3', tile: 'aspect-4/3' },
+};
+const DEFAULT_CATEGORY_LAYOUT = { grid: 'grid-cols-2 lg:grid-cols-4', tile: 'aspect-4/3' };
+
+function CategoryTile({ category, className }) {
   return (
     <Link
       to={`/products?category=${category.slug}`}
-      className="group relative block aspect-4/3 overflow-hidden rounded-2xl bg-primary-800 shadow-sm transition-shadow hover:shadow-lg"
+      className={cn(
+        'group relative block overflow-hidden rounded-2xl bg-primary-800 shadow-sm transition-shadow hover:shadow-lg',
+        className,
+      )}
     >
       {/* Categories have no photo (owner's choice): a brand-coloured tile with an icon */}
       <div
@@ -28,9 +41,9 @@ function CategoryTile({ category }) {
         aria-hidden="true"
         className="absolute inset-0 bg-linear-to-t from-neutral-950/85 via-neutral-950/30 to-transparent"
       />
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
+      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-5">
         <span className="min-w-0">
-          <span className="block font-display text-xl leading-snug font-semibold text-white">
+          <span className="block font-display text-base leading-snug font-semibold wrap-anywhere text-white sm:text-xl">
             {category.name}
           </span>
           <span className="mt-1 block text-sm text-neutral-200">
@@ -39,7 +52,7 @@ function CategoryTile({ category }) {
         </span>
         <span
           aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition-colors group-hover:bg-accent-300 group-hover:text-neutral-950"
+          className="hidden size-9 shrink-0 place-items-center rounded-full bg-white/15 sm:grid text-white backdrop-blur transition-colors group-hover:bg-accent-300 group-hover:text-neutral-950"
         >
           <ArrowUpRight className="size-4" />
         </span>
@@ -54,12 +67,15 @@ function CategoryTile({ category }) {
  */
 export function CategoriesSection() {
   const { data, error, reload } = useApiQuery('/catalogue/filters');
-  const shown = (data?.categories ?? []).filter((category) => category.showOnHome !== false);
+  const shown = (data?.categories ?? [])
+    .filter((category) => category.showOnHome !== false)
+    .slice(0, MAX_CATEGORIES);
+  const layout = CATEGORY_LAYOUTS[shown.length] ?? DEFAULT_CATEGORY_LAYOUT;
 
   if (data && shown.length === 0) return null;
 
   return (
-    <section aria-labelledby="categories-title" className="py-16 sm:py-24">
+    <section aria-labelledby="categories-title" className="py-12 sm:py-24">
       <Container>
         <SectionHeading
           id="categories-title"
@@ -73,17 +89,17 @@ export function CategoriesSection() {
         ) : !data ? (
           <LoadingRegion
             label="Loading categories…"
-            className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+            className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-4"
           >
             {Array.from({ length: 4 }, (_, index) => (
               <Skeleton key={index} className="aspect-4/3 rounded-2xl" />
             ))}
           </LoadingRegion>
         ) : (
-          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {shown.slice(0, MAX_CATEGORIES).map((category) => (
-              <li key={category.slug}>
-                <CategoryTile category={category} />
+          <ul className={cn('mt-8 grid gap-3 sm:mt-10 sm:gap-5', layout.grid)}>
+            {shown.map((category) => (
+              <li key={category.slug} className="min-w-0">
+                <CategoryTile category={category} className={layout.tile} />
               </li>
             ))}
           </ul>
@@ -102,7 +118,7 @@ export function FeaturedProductsSection() {
   if (data && data.items.length === 0) return null;
 
   return (
-    <section aria-labelledby="featured-title" className="bg-neutral-50 py-16 sm:py-24">
+    <section aria-labelledby="featured-title" className="bg-neutral-50 py-12 sm:py-24">
       <Container>
         <SectionHeading
           id="featured-title"
@@ -123,13 +139,7 @@ export function FeaturedProductsSection() {
             ))}
           </LoadingRegion>
         ) : (
-          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {data.items.map((product) => (
-              <li key={product.id}>
-                <ProductCard product={product} headingLevel="h3" />
-              </li>
-            ))}
-          </ul>
+          <ProductGrid products={data.items} className="mt-8 sm:mt-10" />
         )}
       </Container>
     </section>

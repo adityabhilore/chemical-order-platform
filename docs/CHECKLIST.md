@@ -439,6 +439,11 @@ Started 18-12-2026 after the owner approved Phase 8.
 - ✅ `npm audit` back to 0: `mysql2` (installed by the Prisma command-line tool, not used by the app) set to 3.27.0 or newer in root `package.json` `overrides`
 - ✅ `.gitattributes`: files keep LF line endings on Windows, so a fresh download passes the Prettier check
 
+### Design improvements (31-12-2026)
+
+- ✅ D-074: order from the price box on the product page, search in the header, shorter home page on phones, hero photo on phones, clearer order progress, one heading style, admin order table fits at 1280 px, admin filters behind a button on phones
+- ✅ D-075: policies only in the footer, order bar on phones, products start higher on phones, full rows with few items, facts under the photo, at most 2 messages at once, admin products as cards on phones
+
 ## Phase 10: AWS deployment — ⏸️ on hold
 
 On hold by the owner's decision (20-12-2026). No AWS resources are planned, created or configured until the owner says to start. The code stays deployment-ready (settings from environment variables, `docs/PRODUCTION.md`).

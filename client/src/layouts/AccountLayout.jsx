@@ -27,7 +27,7 @@ export default function AccountLayout() {
               <Avatar name={user.name} size="xl" />
               <div className="min-w-0">
                 <p className="text-sm font-medium text-neutral-600">My account</p>
-                <p className="truncate text-2xl font-semibold tracking-tight text-neutral-950 sm:text-3xl">
+                <p className="truncate font-display text-2xl font-semibold text-neutral-950 sm:text-3xl">
                   Hello, {user.name.split(' ')[0]}
                 </p>
               </div>

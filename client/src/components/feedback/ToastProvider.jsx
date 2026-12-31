@@ -9,7 +9,14 @@ const TONES = {
   info: { icon: Info, iconClass: 'text-primary-600', role: 'status' },
 };
 
-const MAX_VISIBLE = 4;
+const MAX_VISIBLE = 2; // more would cover the page
+
+/** Makes room for a new message: drops the oldest one, but keeps errors as long as possible. */
+function makeRoom(toasts) {
+  if (toasts.length < MAX_VISIBLE) return toasts;
+  const oldest = toasts.find((toast) => toast.tone !== 'error') ?? toasts[0];
+  return toasts.filter((toast) => toast !== oldest);
+}
 
 /** Provides toast() to the whole app and renders the toast stack. */
 export function ToastProvider({ children }) {
@@ -23,7 +30,7 @@ export function ToastProvider({ children }) {
   const show = useCallback(
     (tone, message, { title, duration } = {}) => {
       const id = nextId.current++;
-      setToasts((current) => [...current.slice(-(MAX_VISIBLE - 1)), { id, tone, title, message }]);
+      setToasts((current) => [...makeRoom(current), { id, tone, title, message }]);
       // Errors stay longer so they can be read; duration 0 = until closed
       const timeout = duration ?? (tone === 'error' ? 8000 : 5000);
       if (timeout > 0) setTimeout(() => dismiss(id), timeout);
@@ -48,6 +55,7 @@ export function ToastProvider({ children }) {
       {/* The live region always exists, so screen readers announce new toasts */}
       <div
         aria-live="polite"
+        data-toasts
         className="pointer-events-none fixed inset-x-0 bottom-0 z-60 flex flex-col items-center gap-2 p-4 sm:items-end sm:p-6"
       >
         {toasts.map((toast) => {

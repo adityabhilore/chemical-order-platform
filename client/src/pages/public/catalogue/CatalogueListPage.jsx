@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { PackageSearch, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { CatalogueFilters } from '../../../components/catalogue/CatalogueFilters.jsx';
-import { ProductCard, ProductCardSkeleton } from '../../../components/catalogue/ProductCard.jsx';
+import { ProductCardSkeleton } from '../../../components/catalogue/ProductCard.jsx';
+import { ProductGrid } from '../../../components/catalogue/ProductGrid.jsx';
 import { Container } from '../../../components/layout/Container.jsx';
 import { Drawer } from '../../../components/layout/Drawer.jsx';
 import {
@@ -96,7 +97,7 @@ export default function CatalogueListPage() {
       )}
 
       <div className="border-b border-neutral-200 bg-neutral-50">
-        <Container className="py-8">
+        <Container className="py-5 sm:py-8">
           <Breadcrumbs
             items={[
               { label: 'Home', to: '/home' },
@@ -112,14 +113,17 @@ export default function CatalogueListPage() {
               ...(currentCategory ? [{ label: currentCategory.name }] : []),
             ]}
           />
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-neutral-950">{title}</h1>
+          <h1 className="mt-2 text-2xl font-semibold wrap-anywhere text-neutral-950 sm:mt-3 sm:text-3xl">
+            {title}
+          </h1>
           {currentCategory?.description ? (
             <FormattedHtml
               html={currentCategory.description}
               className="mt-2 max-w-3xl text-neutral-700"
             />
           ) : (
-            <p className="mt-2 max-w-2xl text-neutral-600">
+            // Phones: hidden, so the products start higher (the search box says the same)
+            <p className="mt-2 hidden max-w-2xl text-neutral-600 sm:block">
               Search by product name, CAS number or other name. Prices are per pack; products
               without a confirmed price show “Request a Quote”.
             </p>
@@ -128,7 +132,7 @@ export default function CatalogueListPage() {
         </Container>
       </div>
 
-      <Container className="py-8">
+      <Container className="py-5 sm:py-8">
         <div className="flex gap-8">
           <aside aria-label="Filters" className="hidden w-64 shrink-0 lg:block">
             <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto pr-2">
@@ -140,13 +144,14 @@ export default function CatalogueListPage() {
             <h2 id="results-heading" className="sr-only">
               Products
             </h2>
-            <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:items-end">
               <p className="text-sm text-neutral-600" aria-live="polite">
                 {data ? `${formatNumber(data.total)} product${data.total === 1 ? '' : 's'}` : ' '}
               </p>
               <div className="flex items-end gap-2">
                 <Button
                   variant="secondary"
+                  size="field"
                   leftIcon={SlidersHorizontal}
                   className="lg:hidden"
                   onClick={() => setFiltersOpen(true)}
@@ -155,6 +160,7 @@ export default function CatalogueListPage() {
                 </Button>
                 <SelectField
                   label="Sort by"
+                  labelClassName="max-sm:sr-only"
                   value={values.sort || 'name'}
                   onChange={(event) =>
                     setValue('sort', event.target.value === 'name' ? '' : event.target.value)
@@ -189,7 +195,7 @@ export default function CatalogueListPage() {
               </ul>
             )}
 
-            <div className="mt-6">
+            <div className="mt-4 sm:mt-6">
               {products.error ? (
                 <div className="rounded-2xl border border-neutral-200">
                   <ErrorState
@@ -228,16 +234,12 @@ export default function CatalogueListPage() {
                   />
                 </div>
               ) : (
-                <ul
+                <ProductGrid
+                  products={data.items}
+                  layout="list"
                   aria-busy={products.loading}
-                  className={`grid gap-5 sm:grid-cols-2 xl:grid-cols-3 ${products.loading ? 'opacity-60' : ''}`}
-                >
-                  {data.items.map((product) => (
-                    <li key={product.id}>
-                      <ProductCard product={product} />
-                    </li>
-                  ))}
-                </ul>
+                  className={products.loading ? 'opacity-60' : undefined}
+                />
               )}
             </div>
 
@@ -293,7 +295,7 @@ function SearchForm({ initial, onSearch }) {
   return (
     <form
       role="search"
-      className="mt-6 flex max-w-2xl flex-col gap-3 sm:flex-row sm:items-end"
+      className="mt-4 flex max-w-2xl items-end gap-2 sm:mt-6 sm:gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         onSearch(text.trim());
@@ -301,16 +303,19 @@ function SearchForm({ initial, onSearch }) {
     >
       <TextField
         label="Search products"
+        labelClassName="max-sm:sr-only"
         type="search"
         leftIcon={Search}
         placeholder="Name, CAS number or SKU"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className="flex-1"
+        className="min-w-0 flex-1"
         autoComplete="off"
         enterKeyHint="search"
       />
-      <Button type="submit">Search</Button>
+      <Button type="submit" size="field">
+        Search
+      </Button>
     </form>
   );
 }

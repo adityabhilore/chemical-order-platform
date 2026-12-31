@@ -11,7 +11,7 @@ const BOX_CLASSES = CONTROL_CLASSES.replace('w-full', 'w-16 shrink-0');
 /**
  * Number of packs with − / + buttons that follow the minimum order and step.
  * <QuantityInput label="Packs of 2.5 L" value={qty} onChange={setQty} min={2} step={2} />
- * `value` is a number, or '' while the customer is typing.
+ * `value` is a number, or '' while the customer is typing. size: sm (tables) or md.
  */
 export function QuantityInput({
   label,
@@ -23,6 +23,7 @@ export function QuantityInput({
   disabled = false,
   invalid = false,
   describedBy,
+  size = 'sm',
   className,
 }) {
   const id = useId();
@@ -37,7 +38,7 @@ export function QuantityInput({
       </label>
       <IconButton
         icon={Minus}
-        size="sm"
+        size={size}
         variant="secondary"
         label={`One step fewer (${step})`}
         disabled={disabled || current <= min}
@@ -58,11 +59,16 @@ export function QuantityInput({
           const text = event.target.value;
           onChange(text === '' ? '' : Math.trunc(Number(text)));
         }}
-        className={cn(BOX_CLASSES, controlBorder(invalid), 'h-8 px-2 text-center tabular-nums')}
+        className={cn(
+          BOX_CLASSES,
+          controlBorder(invalid),
+          size === 'md' ? 'h-10' : 'h-8',
+          'px-2 text-center tabular-nums',
+        )}
       />
       <IconButton
         icon={Plus}
-        size="sm"
+        size={size}
         variant="secondary"
         label={`One step more (${step})`}
         disabled={disabled || current >= max}

@@ -130,6 +130,7 @@ export default function OrderListPage() {
           if (page !== 1) update({});
         }}
         searchPlaceholder="Request number, company, contact, email, mobile or product"
+        activeFilters={[status, pricing].filter(Boolean).length}
       >
         <SelectField
           label="Status"

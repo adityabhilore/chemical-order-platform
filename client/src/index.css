@@ -233,7 +233,13 @@
   --shadow-glow: 0 8px 24px -8px rgb(31 102 80 / 0.45);
 }
 
-/* The wordmark uses the display serif on the storefront (class font-display for headings) */
+/* Every page title of the storefront uses the display font (D-074) */
+.theme-store h1 {
+  font-family: var(--font-display);
+  letter-spacing: 0;
+}
+
+/* The wordmark uses the display serif on the storefront */
 .theme-store .brand-wordmark {
   font-family: var(--font-display);
   font-weight: 600;
@@ -244,6 +250,18 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Phone order bar on a product page: keyboard focus never ends up behind it */
+  @media (width < 64rem) {
+    html:has([data-order-bar]) {
+      scroll-padding-bottom: 5.5rem;
+    }
+
+    /* …and messages appear above it */
+    html:has([data-order-bar]) [data-toasts] {
+      margin-bottom: 4rem;
+    }
   }
 
   body {

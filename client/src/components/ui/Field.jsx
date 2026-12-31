@@ -7,6 +7,7 @@ import { cn } from '../../lib/cn.js';
  */
 export function Field({
   label,
+  labelClassName,
   labelId,
   fieldId,
   hintId,
@@ -21,7 +22,11 @@ export function Field({
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
       {label && (
-        <label id={labelId} htmlFor={fieldId} className="text-sm font-medium text-neutral-800">
+        <label
+          id={labelId}
+          htmlFor={fieldId}
+          className={cn('text-sm font-medium text-neutral-800', labelClassName)}
+        >
           {label}
           {required && (
             <span className="text-danger-700" aria-hidden="true">

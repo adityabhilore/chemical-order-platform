@@ -342,15 +342,19 @@ check(
 );
 await shop.screenshot({ path: `${OUT}/home-1280.png`, fullPage: true });
 
-// ---- Policies in the main menu + "Last updated" -------------------------------------------------
+// ---- Main menu, policies in the footer (D-075) + "Last updated" -------------------------------------------------
 const mainNav = shop.getByRole('navigation', { name: 'Main' });
 check(
-  'menu: order Home..Return & Refund Policy',
+  'menu: Home..Contact, no policies',
   (await mainNav.getByRole('link').allInnerTexts()).join('|') ===
-    'Home|Products|Blog|About us|Contact|Privacy Policy|Return & Refund Policy',
+    'Home|Products|Blog|About us|Contact',
   (await mainNav.getByRole('link').allInnerTexts()).join('|'),
 );
-await mainNav.getByRole('link', { name: 'Privacy Policy' }).click();
+check(
+  'footer: unpublished policy not listed',
+  (await footer.getByRole('link', { name: 'Return & Refund Policy' }).count()) === 0,
+);
+await footer.getByRole('link', { name: 'Privacy Policy' }).click();
 await shop.waitForURL(/\/privacy-policy$/);
 check(
   'privacy: heading',
@@ -368,14 +372,8 @@ check(
   (await visible(shop.getByText('Last updated:'))) && (await stamp.innerText()) === today,
   `${await stamp.innerText()} vs ${today}`,
 );
-check(
-  'privacy: menu link marked current',
-  (await mainNav.getByRole('link', { name: 'Privacy Policy' }).getAttribute('aria-current')) ===
-    'page',
-);
 await shop.screenshot({ path: `${OUT}/privacy-1280.png` });
-await mainNav.getByRole('link', { name: 'Return & Refund Policy' }).click();
-await shop.waitForURL(/\/returns-policy$/);
+await shop.goto(`${BASE}/returns-policy`, { waitUntil: 'networkidle' });
 check(
   'returns: unpublished shows "not available yet"',
   await visible(shop.getByRole('heading', { level: 1, name: 'This page is not available yet' })),

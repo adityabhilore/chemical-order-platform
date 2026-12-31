@@ -1,14 +1,28 @@
 import { CalendarDays, Newspaper } from 'lucide-react';
 import { Link } from 'react-router';
+import { cn } from '../../lib/cn.js';
 import { imageUrl } from '../../lib/cloudinary.js';
 import { formatDate } from '../../lib/format.js';
 import { Skeleton } from '../ui';
 
-/** One article in a list: cover (fixed 16:9, with a fallback), date, title, summary. */
-export function BlogCard({ post, headingLevel: Heading = 'h3' }) {
+/**
+ * One article in a list: cover (fixed 16:9, with a fallback), date, title, summary.
+ * wide: from 768 px the cover is beside the text, so a single article fills the row.
+ */
+export function BlogCard({ post, headingLevel: Heading = 'h3', wide = false }) {
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white transition-shadow hover:shadow-lg">
-      <div className="aspect-video overflow-hidden bg-neutral-100">
+    <article
+      className={cn(
+        'group relative flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white transition-shadow hover:shadow-lg',
+        wide && 'md:flex-row',
+      )}
+    >
+      <div
+        className={cn(
+          'aspect-video overflow-hidden bg-neutral-100',
+          wide && 'md:w-1/2 md:max-w-xl md:shrink-0',
+        )}
+      >
         {post.coverImageUrl ? (
           <img
             src={imageUrl(post.coverImageUrl, { width: 720 })}
@@ -23,7 +37,7 @@ export function BlogCard({ post, headingLevel: Heading = 'h3' }) {
           </div>
         )}
       </div>
-      <div className="flex flex-1 flex-col p-6">
+      <div className={cn('flex min-w-0 flex-1 flex-col p-6', wide && 'lg:p-8')}>
         {post.publishedAt && (
           <p className="flex items-center gap-1.5 text-xs font-medium text-neutral-500">
             <CalendarDays className="size-3.5" aria-hidden="true" />

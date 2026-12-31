@@ -1,7 +1,16 @@
 // Site header: logo, main links, account actions. Gains a shadow once the page is scrolled.
-import { useState } from 'react';
-import { ClipboardList, LayoutDashboard, LogOut, MapPin, Menu, UserRound, X } from 'lucide-react';
-import { NavLink } from 'react-router';
+import { useId, useRef, useState } from 'react';
+import {
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  Menu,
+  Search,
+  UserRound,
+  X,
+} from 'lucide-react';
+import { NavLink, useLocation } from 'react-router';
 import { useAuth } from '../../auth/auth-context.js';
 import { useLogout } from '../../auth/useLogout.js';
 import { ACCOUNT_NAV } from '../../config/navigation.js';
@@ -16,6 +25,7 @@ import { IconButton } from '../ui/IconButton.jsx';
 import { Skeleton } from '../ui/Skeleton.jsx';
 import { Container } from './Container.jsx';
 import { Drawer } from './Drawer.jsx';
+import { HeaderSearch } from './HeaderSearch.jsx';
 import { UserMenu } from './UserMenu.jsx';
 
 function mobileLinkClass({ isActive }) {
@@ -33,6 +43,17 @@ export function PublicHeader() {
   const navItems = usePublicNav();
   const closeMenu = () => setMenuOpen(false);
 
+  // The search row belongs to the page it was opened on, so going to any page closes it
+  const { key: pageKey } = useLocation();
+  const [searchPage, setSearchPage] = useState(null);
+  const searchOpen = searchPage === pageKey;
+  const searchId = useId();
+  const searchButton = useRef(null);
+  function closeSearch() {
+    setSearchPage(null);
+    searchButton.current?.focus();
+  }
+
   async function handleMobileLogout() {
     closeMenu();
     await logout();
@@ -40,8 +61,8 @@ export function PublicHeader() {
 
   const navLinkClass = ({ isActive }) =>
     cn(
-      'relative rounded-lg px-2 py-2 text-sm font-medium whitespace-nowrap transition-colors xl:px-3',
-      'after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:transition-colors xl:after:inset-x-3',
+      'relative rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+      'after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:transition-colors',
       isActive
         ? 'text-primary-700 after:bg-accent-500'
         : 'text-neutral-700 after:bg-transparent hover:text-neutral-950',
@@ -54,7 +75,7 @@ export function PublicHeader() {
         scrolled ? 'border-neutral-200 shadow-sm' : 'border-neutral-200/70',
       )}
     >
-      <Container className="flex h-16 items-center justify-between gap-4 lg:h-18 xl:gap-6">
+      <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4 lg:h-18 xl:gap-6">
         <div className="flex min-w-0 items-center gap-4 xl:gap-8">
           <Logo />
           <nav aria-label="Main" className="hidden items-center lg:flex xl:gap-1">
@@ -66,37 +87,42 @@ export function PublicHeader() {
           </nav>
         </div>
 
-        <div className="hidden shrink-0 items-center justify-end gap-2 lg:flex">
-          {status === 'loading' && <Skeleton className="h-9 w-36 rounded-lg" />}
-          {status === 'authenticated' && (
-            <>
-              <CartLink />
-              <UserMenu />
-            </>
-          )}
-          {status === 'anonymous' && (
-            <>
-              <CartLink />
-              <ButtonLink to={ACCOUNT_NAV.login.to} variant="ghost">
-                {ACCOUNT_NAV.login.label}
-              </ButtonLink>
-              <ButtonLink to={ACCOUNT_NAV.register.to}>{ACCOUNT_NAV.register.label}</ButtonLink>
-            </>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1 lg:hidden">
+        {/* One search and one cart button for every screen width; the rest changes at 1024 px */}
+        <div className="flex shrink-0 items-center justify-end sm:gap-1 lg:gap-2">
+          <IconButton
+            ref={searchButton}
+            icon={searchOpen ? X : Search}
+            label={searchOpen ? 'Close search' : 'Search products'}
+            aria-expanded={searchOpen}
+            aria-controls={searchOpen ? searchId : undefined}
+            onClick={() => (searchOpen ? closeSearch() : setSearchPage(pageKey))}
+          />
           <CartLink />
           <IconButton
             icon={Menu}
             label="Open menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
+            className="lg:hidden"
           />
+          <div className="hidden items-center gap-2 lg:flex">
+            {status === 'loading' && <Skeleton className="h-9 w-36 rounded-lg" />}
+            {status === 'authenticated' && <UserMenu />}
+            {status === 'anonymous' && (
+              <>
+                <ButtonLink to={ACCOUNT_NAV.login.to} variant="ghost">
+                  {ACCOUNT_NAV.login.label}
+                </ButtonLink>
+                <ButtonLink to={ACCOUNT_NAV.register.to}>{ACCOUNT_NAV.register.label}</ButtonLink>
+              </>
+            )}
+          </div>
         </div>
       </Container>
 
-      {/* Mobile menu */}
+      {searchOpen && <HeaderSearch id={searchId} onClose={closeSearch} />}
+
+      {/* Menu below 1024 px */}
       <Drawer open={menuOpen} onClose={closeMenu} label="Menu" className="bg-white">
         <div className="flex h-full flex-col">
           <div className="flex h-16 items-center justify-between border-b border-neutral-100 px-4">

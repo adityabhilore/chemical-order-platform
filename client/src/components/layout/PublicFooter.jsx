@@ -9,7 +9,6 @@ import { formatPhone } from '../../lib/format.js';
 import { useSite } from '../../site/site-context.js';
 import { addressText, socialLinks, telHref } from '../../site/socialLinks.js';
 import { usePublicNav } from '../../site/usePublicNav.js';
-import { CONTENT_PAGES } from '@bhilore/shared/constants/content';
 import { Logo } from '../brand/Logo.jsx';
 import { Container } from './Container.jsx';
 
@@ -96,9 +95,7 @@ function ContactList({ settings, whatsapp }) {
 export function PublicFooter() {
   const { user } = useAuth();
   const { settings, pages, brandName, whatsappLink } = useSite();
-  // Policies are listed under "Information" (only once published), not twice.
-  const policyPaths = new Set(CONTENT_PAGES.filter((p) => p.inMainMenu).map((p) => `/${p.slug}`));
-  const navItems = usePublicNav().filter((item) => !policyPaths.has(item.to));
+  const navItems = usePublicNav();
   const socials = socialLinks(settings);
   const whatsapp = whatsappLink(`Hello ${brandName}, I have a question.`);
   const accountLinks = user

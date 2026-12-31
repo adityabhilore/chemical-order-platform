@@ -1,14 +1,29 @@
 import { Link } from 'react-router';
+import { cn } from '../../lib/cn.js';
 import { formatINR } from '../../lib/format.js';
 import { Badge } from '../ui/Badge.jsx';
 import { ProductImage } from './ProductImage.jsx';
 
-/** One product in a grid. The whole card is a link to the product page. */
-export function ProductCard({ product, headingLevel: Heading = 'h3' }) {
+/**
+ * One product in a grid. The whole card is a link to the product page.
+ * wide: from 640 px the photo is beside the text (see ProductGrid); phones always stack.
+ */
+export function ProductCard({ product, headingLevel: Heading = 'h3', wide = false }) {
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs transition hover:border-primary-200 hover:shadow-md">
-      <ProductImage image={product.image} className="border-b border-neutral-100" />
-      <div className="flex flex-1 flex-col gap-2 p-4">
+    <article
+      className={cn(
+        'group relative flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs transition hover:border-primary-200 hover:shadow-md',
+        wide && 'sm:flex-row',
+      )}
+    >
+      <ProductImage
+        image={product.image}
+        className={cn(
+          'border-b border-neutral-100',
+          wide && 'sm:w-2/5 sm:max-w-xs sm:shrink-0 sm:border-r sm:border-b-0',
+        )}
+      />
+      <div className={cn('flex min-w-0 flex-1 flex-col gap-2 p-4', wide && 'sm:p-6')}>
         <p className="text-xs font-medium text-neutral-600">{product.category.name}</p>
         <Heading className="text-base leading-snug font-semibold text-neutral-900">
           <Link
@@ -23,6 +38,11 @@ export function ProductCard({ product, headingLevel: Heading = 'h3' }) {
             {product.casNumber && <span className="font-mono">CAS {product.casNumber}</span>}
             {product.casNumber && product.brand && ' · '}
             {product.brand?.name}
+          </p>
+        )}
+        {wide && product.shortDescription && (
+          <p className="line-clamp-3 text-sm leading-relaxed text-neutral-600 max-sm:hidden">
+            {product.shortDescription}
           </p>
         )}
         {product.grades.length > 0 && (

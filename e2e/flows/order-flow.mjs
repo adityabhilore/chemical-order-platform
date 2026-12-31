@@ -90,7 +90,23 @@ check(
   (await cartBadge().getAttribute('aria-label')) === 'Cart, 1 item',
 );
 const drum = page.locator('#packs table tbody tr').filter({ hasText: '200 L HDPE drum' });
-await drum.getByRole('button', { name: /^Add/ }).click();
+// The second pack is added from the price box at the top (D-074)
+const buyBox = page.getByRole('region', { name: 'Price and order' });
+check('price box: "in your cart" hint', await visible(buyBox.getByText('4 in your cart')));
+await buyBox.scrollIntoViewIfNeeded();
+await page.screenshot({ path: `${OUT}/product-1280.png` });
+await buyBox.getByText('200 L HDPE drum').click();
+check(
+  'price box: another pack starts with its own minimum (1)',
+  (await buyBox.getByRole('spinbutton').inputValue()) === '1',
+);
+await buyBox.getByRole('button', { name: /^Add to cart/ }).click();
+check('price box: adds to the cart', await visible(buyBox.getByText('1 in your cart')));
+check(
+  'messages: never more than 2 at once (D-075)',
+  (await page.getByRole('button', { name: 'Dismiss notification', includeHidden: true }).count()) <=
+    2,
+);
 await visible(drum.getByText('1 in your cart'));
 check('panel: 2 lines after second add', (await panel().locator('li article').count()) === 2);
 check(
@@ -192,6 +208,14 @@ await page.unroute(/OrderDetailPage.*\.js/);
 const orderNumber = page.url().split('/').pop();
 check('placed: success message', await visible(page.getByText('Your order request was sent')));
 check('placed: pending', await visible(page.locator('h1').getByText('Pending')));
+const steps = page.getByRole('list', { name: 'Progress' }).getByRole('listitem');
+check(
+  'placed: only the reached step has a tick, the others a number',
+  (await steps.locator('svg').count()) === 1 &&
+    (await steps.nth(0).locator('svg').count()) === 1 &&
+    (await steps.nth(1).innerText()).startsWith('2'),
+);
+await page.screenshot({ path: `${OUT}/order-placed-1280.png` });
 check('placed: subtotal ₹9,000.00', await visible(page.getByText('₹9,000.00')));
 check('placed: quote line', await visible(page.getByText('Request a Quote')));
 check('placed: note shown', await visible(page.getByText('Please send the COA with the goods.')));
@@ -363,6 +387,32 @@ check('phone: add from pack card', await visible(card.getByText('2 in your cart'
 const noScroll = async () =>
   (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) === 0;
 check('phone: product page no sideways scroll', await noScroll());
+// Order bar: adds the pack chosen in the price box (D-075)
+await panel().getByRole('button', { name: 'Keep shopping' }).click();
+await panel().waitFor({ state: 'hidden' });
+const orderBar = page.getByRole('region', { name: 'Quick order' });
+await page.getByRole('heading', { name: 'Description' }).scrollIntoViewIfNeeded();
+check(
+  'phone: order bar shows pack, price and quantity',
+  (await visible(orderBar.getByRole('button', { name: /^Add 2 to cart/ }))) &&
+    (await orderBar.innerText()).includes('2.5 L Glass bottle') &&
+    (await orderBar.innerText()).includes('₹1,500.00 per pack'),
+);
+check(
+  'phone: messages appear above the order bar',
+  await page.evaluate(() => {
+    const barTop = document.querySelector('[data-order-bar]').getBoundingClientRect().top;
+    return [...document.querySelectorAll('[data-toasts] > *')].every(
+      (toast) => toast.getBoundingClientRect().bottom <= barTop,
+    );
+  }),
+);
+await page.screenshot({ path: `${OUT}/product-bar-360.png` });
+await orderBar.getByRole('button', { name: /^Add 2 to cart/ }).click();
+check(
+  'phone: order bar adds to the cart',
+  (await visible(panel())) && (await visible(card.getByText('4 in your cart'))),
+);
 await page.goto(`${BASE}/cart`, { waitUntil: 'networkidle' });
 check('phone: cart no sideways scroll', await noScroll());
 await page.screenshot({ path: `${OUT}/cart-360.png`, fullPage: true });

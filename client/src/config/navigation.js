@@ -21,8 +21,7 @@ import {
 /** The latest finished build phase. Menu items of later phases are marked "Soon". */
 export const BUILT_PHASE = 8;
 
-// "About us" (once published) and the menu policies (Privacy Policy, Return & Refund
-// Policy) are added by site/usePublicNav.js.
+// "About us" (once published) is added by site/usePublicNav.js.
 export const PUBLIC_NAV = [
   { label: 'Home', to: '/home', phase: 8 },
   { label: 'Products', to: '/products', phase: 5 },

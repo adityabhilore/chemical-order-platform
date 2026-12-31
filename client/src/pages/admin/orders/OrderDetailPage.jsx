@@ -47,18 +47,14 @@ function ItemsCard({ order }) {
         title={`Items (${order.items.length})`}
         description="Source and seller are private: the customer never sees them."
       />
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[46rem] text-left text-sm">
+      {/* Source sits under the product, so all amounts fit beside the customer card at 1280 px */}
+      <div className="overflow-x-auto rounded-b-2xl">
+        <table className="w-full min-w-[34rem] text-left text-sm">
           <caption className="sr-only">Items in this request</caption>
           <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium text-neutral-600">
             <tr>
               <th scope="col" className="px-5 py-2.5 sm:px-6">
                 Product
-              </th>
-              <th scope="col" className="px-3 py-2.5">
-                <span className="inline-flex items-center gap-1">
-                  <Lock className="size-3" aria-hidden="true" /> Source
-                </span>
               </th>
               <th scope="col" className="px-3 py-2.5 text-right">
                 Packs
@@ -94,12 +90,12 @@ function ItemsCard({ order }) {
                     {item.variantSku}
                     {item.casNumber ? ` · CAS ${item.casNumber}` : ''}
                   </p>
-                </td>
-                <td className="px-3 py-3">
-                  <SourceBadge sourceType={item.sourceType} />
-                  {item.seller && (
-                    <p className="mt-1 text-xs text-neutral-600">{item.seller.name}</p>
-                  )}
+                  <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-600">
+                    <Lock className="size-3" aria-hidden="true" />
+                    <span className="sr-only">Private source: </span>
+                    <SourceBadge sourceType={item.sourceType} />
+                    {item.seller?.name}
+                  </p>
                 </td>
                 <td className="px-3 py-3 text-right tabular-nums">{item.quantity}</td>
                 <td className="px-3 py-3 text-right tabular-nums">
@@ -117,7 +113,7 @@ function ItemsCard({ order }) {
           </tbody>
           <tfoot className="border-t border-neutral-200 bg-neutral-50">
             <tr>
-              <th scope="row" colSpan={4} className="px-5 py-3 text-right font-medium sm:px-6">
+              <th scope="row" colSpan={3} className="px-5 py-3 text-right font-medium sm:px-6">
                 Subtotal of priced lines
                 {order.hasUnpricedItems && (
                   <span className="block text-xs font-normal text-warning-800">
@@ -369,8 +365,8 @@ function DetailSkeleton() {
   return (
     <LoadingRegion label="Loading the order request…" className="flex flex-col gap-6">
       <Skeleton className="h-16 w-2/3 rounded-xl" />
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Skeleton className="h-96 rounded-2xl lg:col-span-2" />
+      <div className="grid gap-6 xl:grid-cols-3">
+        <Skeleton className="h-96 rounded-2xl xl:col-span-2" />
         <Skeleton className="h-96 rounded-2xl" />
       </div>
     </LoadingRegion>
@@ -466,8 +462,8 @@ export default function OrderDetailPage() {
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-6 xl:col-span-2">
           <ItemsCard order={order} />
           {order.customerNote && (
             <Card>

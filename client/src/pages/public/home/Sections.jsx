@@ -7,6 +7,7 @@ import { Container } from '../../../components/layout/Container.jsx';
 import { SectionHeading } from '../../../components/storefront/SectionHeading.jsx';
 import { ButtonLink, LoadingRegion, buttonStyles } from '../../../components/ui';
 import { useApiQuery } from '../../../hooks/useApiQuery.js';
+import { cn } from '../../../lib/cn.js';
 import { formatPhone } from '../../../lib/format.js';
 import { highlightIcon } from '../../../site/highlightIcons.js';
 import { useSite } from '../../../site/site-context.js';
@@ -24,7 +25,7 @@ export function Highlights() {
   return (
     <section
       aria-labelledby="highlights-title"
-      className="relative isolate bg-primary-900 py-16 sm:py-24"
+      className="relative isolate bg-primary-900 py-12 sm:py-24"
     >
       <div
         aria-hidden="true"
@@ -38,18 +39,25 @@ export function Highlights() {
           title={custom.length ? 'Why businesses choose us' : 'Ordering made simple'}
           align="center"
         />
-        <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Phones: compact rows (icon beside the text); from 640 px: cards */}
+        <ul className="mt-8 grid gap-3 sm:mt-12 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {cards.map(({ Icon, ...item }, index) => {
             return (
               <li
                 key={`${item.title}-${index}`}
-                className="rounded-2xl border border-white/10 bg-white/5 p-7 transition-colors hover:bg-white/8"
+                className="flex gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 transition-colors hover:bg-white/8 sm:block sm:p-7"
               >
-                <span className="grid size-12 place-items-center rounded-full bg-accent-300 text-neutral-950">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-300 text-neutral-950 sm:size-12">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
-                <h3 className="mt-6 font-display text-xl font-semibold text-white">{item.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-neutral-200">{item.text}</p>
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg font-semibold text-white sm:mt-6 sm:text-xl">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-neutral-200 sm:mt-3">
+                    {item.text}
+                  </p>
+                </div>
               </li>
             );
           })}
@@ -61,7 +69,7 @@ export function Highlights() {
 
 export function HowItWorks() {
   return (
-    <section aria-labelledby="how-title" className="py-16 sm:py-24">
+    <section aria-labelledby="how-title" className="py-12 sm:py-24">
       <Container>
         <SectionHeading
           id="how-title"
@@ -70,23 +78,28 @@ export function HowItWorks() {
           text="An order request is not a payment or a final order: it starts a conversation with our team."
           align="center"
         />
-        <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-6">
+        <ol className="mt-8 grid gap-3 sm:mt-12 md:grid-cols-3 md:gap-6">
           {STEPS.map(({ icon: Icon, title, text }, index) => (
-            <li key={title} className="relative rounded-2xl border border-neutral-200 bg-white p-7">
+            <li
+              key={title}
+              className="relative flex gap-4 rounded-2xl border border-neutral-200 bg-white p-4 md:block md:p-7"
+            >
               <span
                 aria-hidden="true"
-                className="absolute top-5 right-6 font-display text-6xl leading-none font-semibold text-neutral-200"
+                className="absolute top-4 right-4 font-display text-3xl leading-none font-semibold text-neutral-200 md:top-5 md:right-6 md:text-6xl"
               >
                 {index + 1}
               </span>
-              <span className="grid size-12 place-items-center rounded-full bg-primary-50 text-primary-700 ring-1 ring-primary-100">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-50 text-primary-700 ring-1 ring-primary-100 md:size-12">
                 <Icon className="size-5" aria-hidden="true" />
               </span>
-              <h3 className="mt-6 text-lg font-semibold text-neutral-900">
-                <span className="sr-only">Step {index + 1}: </span>
-                {title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-neutral-600">{text}</p>
+              <div className="min-w-0">
+                <h3 className="pr-8 text-base font-semibold text-neutral-900 md:mt-6 md:pr-0 md:text-lg">
+                  <span className="sr-only">Step {index + 1}: </span>
+                  {title}
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-neutral-600 md:mt-2">{text}</p>
+              </div>
             </li>
           ))}
         </ol>
@@ -96,6 +109,7 @@ export function HowItWorks() {
 }
 
 const BLOG_TEASER_COUNT = 3;
+const ARTICLE_GRIDS = { 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' }; // 1 = one wide card
 
 /** Latest articles. Hidden when nothing is published (or the blog cannot be loaded). */
 export function LatestArticles() {
@@ -105,7 +119,7 @@ export function LatestArticles() {
   return (
     <section
       aria-labelledby="articles-title"
-      className="border-t border-neutral-200 bg-neutral-50 py-16 sm:py-24"
+      className="border-t border-neutral-200 bg-neutral-50 py-12 sm:py-24"
     >
       <Container>
         <SectionHeading
@@ -122,10 +136,10 @@ export function LatestArticles() {
             ))}
           </LoadingRegion>
         ) : (
-          <ul className="mt-10 grid gap-6 md:grid-cols-3">
+          <ul className={cn('mt-8 grid gap-6 sm:mt-10', ARTICLE_GRIDS[data.items.length])}>
             {data.items.map((post) => (
-              <li key={post.id}>
-                <BlogCard post={post} />
+              <li key={post.id} className="min-w-0">
+                <BlogCard post={post} wide={data.items.length === 1} />
               </li>
             ))}
           </ul>
@@ -142,7 +156,7 @@ export function ContactBand() {
   const phone = settings?.phone;
 
   return (
-    <section aria-labelledby="contact-band-title" className="py-16 sm:py-24">
+    <section aria-labelledby="contact-band-title" className="py-12 sm:py-24">
       <Container>
         <div className="relative isolate overflow-hidden rounded-3xl bg-ink-950 px-6 py-12 sm:px-12 lg:flex lg:items-center lg:justify-between lg:gap-12 lg:px-16 lg:py-16">
           <div

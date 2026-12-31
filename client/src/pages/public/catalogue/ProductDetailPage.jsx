@@ -3,7 +3,8 @@ import { Download, FileText, PackageX } from 'lucide-react';
 import { useParams } from 'react-router';
 import { DOCUMENT_TYPES } from '@bhilore/shared/constants/catalogue';
 import { AddToCart } from '../../../components/catalogue/AddToCart.jsx';
-import { ProductCard } from '../../../components/catalogue/ProductCard.jsx';
+import { BuyBox } from '../../../components/catalogue/BuyBox.jsx';
+import { ProductGrid } from '../../../components/catalogue/ProductGrid.jsx';
 import { ProductImage } from '../../../components/catalogue/ProductImage.jsx';
 import { Price } from '../../../components/catalogue/Price.jsx';
 import { Container } from '../../../components/layout/Container.jsx';
@@ -20,7 +21,7 @@ import {
 import { useApiQuery } from '../../../hooks/useApiQuery.js';
 import { formatFileSize } from '../../../lib/cloudinary.js';
 import { cn } from '../../../lib/cn.js';
-import { formatNumber, formatPack, formatINR } from '../../../lib/format.js';
+import { formatNumber, formatPack } from '../../../lib/format.js';
 import { PageTitle } from '../../../site/PageTitle.jsx';
 import { ProductEnquiryActions } from '../../../components/storefront/ProductEnquiryActions.jsx';
 
@@ -29,6 +30,7 @@ const DOCUMENT_LABELS = Object.fromEntries(DOCUMENT_TYPES.map((item) => [item.va
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const query = useApiQuery(`/catalogue/products/${encodeURIComponent(slug)}`);
+  const [barSlot, setBarSlot] = useState(null);
 
   if (query.error) {
     const missing = query.error.status === 404;
@@ -71,7 +73,6 @@ export default function ProductDetailPage() {
 
   const { product, related } = query.data;
   const { category } = product;
-  const prices = product.variants.map((variant) => variant.price).filter((price) => price !== null);
   const facts = [
     ['CAS number', product.casNumber, true],
     ['Formula', product.chemicalFormula, true],
@@ -104,10 +105,11 @@ export default function ProductDetailPage() {
           ]}
         />
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+        {/* From 1024 px the facts sit under the photo; on phones they come after the price box */}
+        <div className="mt-6 grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-6">
           <Gallery key={product.id} images={product.images} />
 
-          <div className="min-w-0">
+          <div className="min-w-0 lg:row-span-2">
             <p className="text-sm font-medium text-primary-700">{category.name}</p>
             <h1 className="mt-2 font-display text-3xl leading-tight font-semibold text-neutral-950 sm:text-4xl">
               {product.name}
@@ -121,51 +123,36 @@ export default function ProductDetailPage() {
               <p className="mt-4 text-neutral-700">{product.shortDescription}</p>
             )}
 
-            {facts.length > 0 && (
-              <dl className="mt-6 grid gap-x-6 gap-y-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-5 sm:grid-cols-2">
-                {facts.map(([label, value, mono]) => (
-                  <div key={label}>
-                    <dt className="text-xs font-medium text-neutral-600">{label}</dt>
-                    <dd className={cn('mt-0.5 text-sm text-neutral-900', mono && 'font-mono')}>
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-
-            <div className="mt-6 rounded-2xl border border-neutral-200 p-5">
-              <p className="text-sm text-neutral-600">
-                {product.variants.length} pack option{product.variants.length === 1 ? '' : 's'}
-              </p>
-              <p className="mt-1 text-2xl font-semibold text-neutral-950">
-                {prices.length ? (
-                  <>
-                    <span className="text-base font-normal text-neutral-600">
-                      {product.variants.length > 1 ? 'From ' : ''}
-                    </span>
-                    <span className="tabular-nums">
-                      {formatINR(Math.min(...prices.map(Number)))}
-                    </span>
-                    <span className="text-base font-normal text-neutral-600"> / pack</span>
-                  </>
-                ) : (
-                  <span className="text-accent-700">Request a Quote</span>
-                )}
-              </p>
-              <a
-                href="#packs"
-                className="mt-3 inline-block text-sm font-semibold text-primary-700 hover:underline"
-              >
-                Choose a pack size and quantity
-              </a>
+            {product.variants.length > 0 ? (
+              <BuyBox key={product.id} product={product} barSlot={barSlot}>
+                <ProductEnquiryActions product={product} />
+              </BuyBox>
+            ) : (
               <ProductEnquiryActions product={product} />
-            </div>
+            )}
           </div>
+
+          {facts.length > 0 && (
+            <dl className="grid gap-x-6 gap-y-3 self-start rounded-2xl border border-neutral-200 bg-neutral-50 p-5 sm:grid-cols-2 lg:col-start-1 lg:row-start-2">
+              {facts.map(([label, value, mono]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-xs font-medium text-neutral-600">{label}</dt>
+                  <dd
+                    className={cn(
+                      'mt-0.5 text-sm wrap-anywhere text-neutral-900',
+                      mono && 'font-mono',
+                    )}
+                  >
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
 
         <section id="packs" aria-labelledby="packs-heading" className="mt-14 scroll-mt-24">
-          <h2 id="packs-heading" className="text-xl font-semibold text-neutral-950">
+          <h2 id="packs-heading" className="font-display text-xl font-semibold text-neutral-950">
             Pack sizes and prices
           </h2>
           <VariantCards productName={product.name} variants={product.variants} />
@@ -187,7 +174,10 @@ export default function ProductDetailPage() {
             )}
             {product.specifications.length > 0 && (
               <section aria-labelledby="specs-heading">
-                <h2 id="specs-heading" className="text-xl font-semibold text-neutral-950">
+                <h2
+                  id="specs-heading"
+                  className="font-display text-xl font-semibold text-neutral-950"
+                >
                   Specifications
                 </h2>
                 <dl className="mt-4 divide-y divide-neutral-200 rounded-2xl border border-neutral-200">
@@ -206,7 +196,7 @@ export default function ProductDetailPage() {
           </div>
 
           <section aria-labelledby="docs-heading">
-            <h2 id="docs-heading" className="text-xl font-semibold text-neutral-950">
+            <h2 id="docs-heading" className="font-display text-xl font-semibold text-neutral-950">
               Documents
             </h2>
             {product.documents.length === 0 ? (
@@ -249,19 +239,19 @@ export default function ProductDetailPage() {
 
         {related.length > 0 && (
           <section aria-labelledby="related-heading" className="mt-16">
-            <h2 id="related-heading" className="text-xl font-semibold text-neutral-950">
+            <h2
+              id="related-heading"
+              className="font-display text-xl font-semibold text-neutral-950"
+            >
               More in {category.name}
             </h2>
-            <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {related.map((item) => (
-                <li key={item.id}>
-                  <ProductCard product={item} />
-                </li>
-              ))}
-            </ul>
+            <ProductGrid products={related} className="mt-6" />
           </section>
         )}
       </Container>
+
+      {/* Phone order bar: filled by the price box while its own button is off the screen */}
+      <div ref={setBarSlot} className="sticky bottom-0 z-30 lg:hidden" />
     </>
   );
 }
@@ -417,7 +407,7 @@ function VariantTable({ productName, variants }) {
 function TextSection({ id, title, text }) {
   return (
     <section aria-labelledby={`${id}-heading`}>
-      <h2 id={`${id}-heading`} className="text-xl font-semibold text-neutral-950">
+      <h2 id={`${id}-heading`} className="font-display text-xl font-semibold text-neutral-950">
         {title}
       </h2>
       <p className="mt-4 leading-relaxed whitespace-pre-line text-neutral-700">{text}</p>

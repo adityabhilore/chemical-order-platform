@@ -117,6 +117,13 @@ await page.getByRole('button', { name: 'Search', exact: true }).click();
 await page.waitForURL(/q=67-64-1/);
 check('search: by CAS', await waitCards(1));
 check(
+  'few products: one result fills the row (D-075)',
+  await cards()
+    .first()
+    .evaluate((card) => card.clientWidth > card.closest('section').clientWidth * 0.95),
+);
+await page.screenshot({ path: `${OUT}/list-one-1280.png` });
+check(
   'search: chip',
   await page.getByRole('button', { name: 'Remove filter: Search: 67-64-1' }).isVisible(),
 );
@@ -212,6 +219,22 @@ check(
     (await rows.nth(0).innerText()).includes('in steps of 2'),
 );
 check('detail: quote variant', (await rows.nth(1).innerText()).includes('Request a Quote'));
+// Price box at the top of the page (D-074)
+const buyBox = page.getByRole('region', { name: 'Price and order' });
+check(
+  'price box: first pack chosen, with price and minimum order',
+  (await buyBox.getByRole('radio', { name: /2\.5 L Glass bottle/ }).isChecked()) &&
+    (await buyBox.innerText()).includes('Minimum order: 2 packs, in steps of 2') &&
+    (await buyBox.innerText()).includes('₹1,500.00\n') &&
+    (await buyBox.getByRole('link', { name: 'Log in to order' }).isVisible()),
+);
+await buyBox.getByText('200 L HDPE drum').click();
+check(
+  'price box: other pack -> Request a Quote, its own minimum',
+  (await buyBox.getByRole('radio', { name: /200 L HDPE drum/ }).isChecked()) &&
+    (await buyBox.innerText()).includes('Request a Quote') &&
+    !(await buyBox.innerText()).includes('excluding taxes'),
+);
 check('detail: no-docs message', await page.getByText('No documents online yet').isVisible());
 check('detail: description line breaks kept', await page.getByText('Line two.').isVisible());
 const leaks2 = await noSecrets(page);
@@ -237,6 +260,34 @@ check(
 );
 check('detail: scrolled to top', (await page.evaluate(() => window.scrollY)) === 0);
 
+// ---- Search in the header, from any page (D-074) ------------------------------
+await page.goto(BASE + '/contact', { waitUntil: 'networkidle' });
+const banner = page.getByRole('banner');
+await banner.getByRole('button', { name: 'Search products' }).click();
+const headerBox = banner.getByRole('searchbox', { name: 'Search the catalogue' });
+check(
+  'header search: opens with the cursor in the box',
+  await headerBox.evaluate((input) => input === document.activeElement),
+);
+await page.keyboard.press('Escape');
+check(
+  'header search: Esc closes it, focus back on the button',
+  (await headerBox.count()) === 0 &&
+    (await banner
+      .getByRole('button', { name: 'Search products' })
+      .evaluate((button) => button === document.activeElement)),
+);
+await banner.getByRole('button', { name: 'Search products' }).click();
+await headerBox.fill('108-88-3');
+await headerBox.press('Enter');
+await page.waitForURL(/\/products\?q=108-88-3$/);
+check(
+  'header search: finds by CAS number and closes',
+  (await waitCards(1)) &&
+    (await cards().first().innerText()).includes('Toluene') &&
+    (await headerBox.count()) === 0,
+);
+
 await page.goto(BASE + '/products/methanol-draft', { waitUntil: 'networkidle' });
 check(
   'detail: draft -> not available',
@@ -250,10 +301,27 @@ check(
 await page.getByRole('link', { name: 'Browse all products' }).click();
 check('detail: 404 back to list', await waitCards(3));
 
+// ---- Small laptop: the page links are in the header, not behind the menu button (D-075) --
+await page.setViewportSize({ width: 1024, height: 768 });
+check(
+  '1024 px: page links visible, no menu button, brand name complete',
+  (await page.getByRole('banner').getByRole('link', { name: 'Contact' }).isVisible()) &&
+    !(await page.getByRole('button', { name: 'Open menu' }).isVisible()) &&
+    (await page
+      .getByRole('banner')
+      .locator('.brand-wordmark')
+      .first()
+      .evaluate((name) => name.scrollWidth <= name.clientWidth)),
+);
+await page.screenshot({ path: `${OUT}/list-1024.png` });
+
 // ---- Phone: filter drawer ----------------------------------------------------
 await page.setViewportSize({ width: 360, height: 780 });
 await page.goto(BASE + '/products', { waitUntil: 'networkidle' });
 check('phone: side panel hidden', !(await page.locator('aside').isVisible()));
+const firstCardTop = (await cards().first().boundingBox()).y;
+check('phone: products start in the top half', firstCardTop < 390, `${firstCardTop}px`);
+await page.screenshot({ path: `${OUT}/list-top-360.png` });
 await page.getByRole('button', { name: /^Filters/ }).click();
 const drawer = page.locator('dialog[open]');
 await drawer.waitFor();
@@ -290,6 +358,53 @@ check(
   (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) === 0,
 );
 await page.screenshot({ path: `${OUT}/detail-360.png`, fullPage: true });
+const orderBar = page.getByRole('region', { name: 'Quick order' });
+const barShown = (state) =>
+  orderBar.waitFor({ state, timeout: 3000 }).then(
+    () => true,
+    () => false,
+  );
+await page.getByRole('heading', { name: 'Description' }).scrollIntoViewIfNeeded();
+check(
+  'phone detail: order bar when the button is off the screen',
+  (await barShown('visible')) &&
+    (await orderBar.getByRole('link', { name: 'Log in to order' }).isVisible()),
+);
+await page.screenshot({ path: `${OUT}/detail-bar-360.png` });
+await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+check(
+  'phone detail: order bar stops above the footer',
+  await page.evaluate(
+    () =>
+      document.querySelector('[data-order-bar]').getBoundingClientRect().bottom <=
+      document.querySelector('footer').getBoundingClientRect().top + 1,
+  ),
+);
+await page
+  .getByRole('region', { name: 'Price and order' })
+  .getByRole('link', { name: 'Log in to order' })
+  .scrollIntoViewIfNeeded();
+check('phone detail: order bar gone when the button is visible', await barShown('hidden'));
+
+// Home on a phone: an uploaded photo is shown (it was desktop-only before D-074)
+await page.route('**/api/v1/site', async (route) => {
+  const response = await route.fetch();
+  const body = await response.json();
+  body.data.settings.heroImageUrl = '/favicon.svg';
+  body.data.settings.heroImageAlt = 'Test hero photo';
+  await route.fulfill({ response, json: body });
+});
+await page.goto(BASE + '/home', { waitUntil: 'networkidle' });
+check(
+  'phone home: hero photo visible',
+  await page.getByRole('img', { name: 'Test hero photo' }).isVisible(),
+);
+check(
+  'phone home: no sideways scroll',
+  (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) === 0,
+);
+await page.screenshot({ path: `${OUT}/home-360.png`, fullPage: true });
+await page.unroute('**/api/v1/site');
 
 // ---- Admin: "View on website" --------------------------------------------------
 await page.setViewportSize({ width: 1280, height: 900 });

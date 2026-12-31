@@ -4,17 +4,21 @@ import { ShoppingCart } from 'lucide-react';
 import { useLocation } from 'react-router';
 import { useAuth } from '../../auth/auth-context.js';
 import { useCart } from '../../cart/cart-context.js';
+import { useInView } from '../../hooks/useInView.js';
 import { formatPack } from '../../lib/format.js';
 import { QuantityInput } from '../account/QuantityInput.jsx';
 import { useToast } from '../feedback/toast-context.js';
 import { Button, ButtonLink } from '../ui/Button.jsx';
+import { OrderBar } from './OrderBar.jsx';
 
 /**
  * Number of packs + "Add to cart" for one pack size. After adding, the slide-out cart
  * opens with the new total. Visitors are asked to log in (and come back here); admins are
  * told ordering is for customer accounts.
+ * `prominent`: larger, for the price box at the top of the product page.
+ * `barSlot`: element for the phone order bar, shown while this button is off the screen.
  */
-export function AddToCart({ productName, variant }) {
+export function AddToCart({ productName, variant, prominent = false, barSlot = null }) {
   const { status, isCustomer } = useAuth();
   const { cart, add, openPanel } = useCart();
   const toast = useToast();
@@ -23,21 +27,35 @@ export function AddToCart({ productName, variant }) {
   const [quantity, setQuantity] = useState(variant.minOrderQty);
   const [error, setError] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [areaRef, inView] = useInView('-64px 0px 0px'); // 64 px: the sticky header
+  const pack = formatPack(variant.packSize, variant.packUnit, variant.packagingType);
+  const bar = { slot: inView ? null : barSlot, pack, price: variant.price };
 
-  if (status === 'loading') return <div className="h-8" aria-hidden="true" />;
+  if (status === 'loading') {
+    return <div ref={areaRef} className={prominent ? 'h-10' : 'h-8'} aria-hidden="true" />;
+  }
   if (status === 'anonymous') {
     const next = encodeURIComponent(location.pathname);
     return (
-      <ButtonLink to={`/login?next=${next}`} size="sm" variant="secondary">
-        Log in to order
-      </ButtonLink>
+      <div ref={areaRef}>
+        <ButtonLink
+          to={`/login?next=${next}`}
+          size={prominent ? 'md' : 'sm'}
+          variant={prominent ? 'primary' : 'secondary'}
+          fullWidth={prominent}
+        >
+          Log in to order
+        </ButtonLink>
+        <OrderBar {...bar}>
+          <ButtonLink to={`/login?next=${next}`}>Log in to order</ButtonLink>
+        </OrderBar>
+      </div>
     );
   }
   if (!isCustomer) {
     return <p className="text-xs text-neutral-600">Ordering is for customer accounts</p>;
   }
 
-  const pack = formatPack(variant.packSize, variant.packUnit, variant.packagingType);
   const inCart = cart?.items.find((line) => line.variantId === variant.id)?.quantity ?? 0;
 
   async function handleAdd() {
@@ -63,7 +81,7 @@ export function AddToCart({ productName, variant }) {
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div ref={areaRef} className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
         <QuantityInput
           label={`Number of packs of ${pack}`}
@@ -74,11 +92,26 @@ export function AddToCart({ productName, variant }) {
           }}
           min={variant.minOrderQty}
           step={variant.orderQtyStep}
+          size={prominent ? 'md' : 'sm'}
           invalid={Boolean(error)}
           describedBy={error ? errorId : undefined}
         />
-        <Button size="sm" leftIcon={ShoppingCart} loading={adding} onClick={handleAdd}>
-          Add<span className="sr-only"> {pack} to cart</span>
+        <Button
+          size={prominent ? 'md' : 'sm'}
+          leftIcon={ShoppingCart}
+          loading={adding}
+          onClick={handleAdd}
+          className={prominent ? 'flex-1' : undefined}
+        >
+          {prominent ? (
+            <>
+              Add to cart<span className="sr-only">: {pack}</span>
+            </>
+          ) : (
+            <>
+              Add<span className="sr-only"> {pack} to cart</span>
+            </>
+          )}
         </Button>
       </div>
       {error && (
@@ -87,6 +120,11 @@ export function AddToCart({ productName, variant }) {
         </p>
       )}
       {!error && inCart > 0 && <p className="text-xs text-success-800">{inCart} in your cart</p>}
+      <OrderBar {...bar} error={error}>
+        <Button loading={adding} onClick={handleAdd}>
+          Add {quantity} to cart<span className="sr-only">: {pack}</span>
+        </Button>
+      </OrderBar>
     </div>
   );
 }

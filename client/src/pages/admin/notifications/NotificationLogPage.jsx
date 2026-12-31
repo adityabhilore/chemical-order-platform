@@ -126,6 +126,7 @@ export default function NotificationLogPage() {
           update({ q: value.trim() });
         }}
         searchPlaceholder="Email address or request number"
+        activeFilters={[status, type].filter(Boolean).length}
       >
         <SelectField
           label="Result"
