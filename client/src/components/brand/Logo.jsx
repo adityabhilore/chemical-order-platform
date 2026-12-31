@@ -12,7 +12,7 @@ export function Logo({ to = '/', tone = 'dark', suffix, className, showImage = t
   const logoUrl = showImage && !onDark ? settings?.logoUrl : null;
 
   return (
-    <Link to={to} className={cn('inline-flex items-center gap-2.5 rounded-lg', className)}>
+    <Link to={to} className={cn('inline-flex min-w-0 items-center gap-2.5 rounded-lg', className)}>
       {logoUrl ? (
         <img
           src={imageUrl(logoUrl, { height: 80 })}
@@ -23,7 +23,7 @@ export function Logo({ to = '/', tone = 'dark', suffix, className, showImage = t
         <span
           aria-hidden="true"
           className={cn(
-            'grid size-8 place-items-center rounded-lg text-sm font-bold',
+            'grid size-8 shrink-0 place-items-center rounded-lg text-sm font-bold',
             onDark ? 'bg-white text-primary-800' : 'bg-primary-700 text-white',
           )}
         >
@@ -32,7 +32,7 @@ export function Logo({ to = '/', tone = 'dark', suffix, className, showImage = t
       )}
       <span
         className={cn(
-          'brand-wordmark text-lg font-semibold tracking-tight whitespace-nowrap',
+          'brand-wordmark truncate text-lg font-semibold tracking-tight',
           onDark ? 'text-white' : 'text-neutral-950',
         )}
       >

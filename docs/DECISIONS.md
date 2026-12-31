@@ -591,3 +591,13 @@ The owner asked for admin control of the website's Privacy Policy and Return & R
 ## D-073 · Opening the website shows the home page — Accepted (owner, 31-12-2026)
 
 Replaces the opening-page part of D-069. Opening the website (`/`) now goes to the home page (`/home`) instead of the product list, in development (client router) and in production (the server's temporary 302 redirect). The logo, "Back to website" and logging out use `/`, so they open the home page too. The product list stays at `/products`. The rest of D-069 (menu, sitemap, cart bag) is unchanged.
+
+## D-074 · Design improvements: buy box, header search, shorter phone pages — Accepted (owner, 31-12-2026)
+
+- **Product page:** the price box at the top has the pack choice (buttons; a list when there are more than 6 packs), price, minimum order, availability, quantity and **Add to cart**. Packs without a confirmed price show "Request a Quote". The full pack table stays below.
+- **Header search:** a search button on every website page opens a search row (name or CAS number) that leads to the product list. To make room, the page links are behind the menu button below 1280 px (before: 1024 px); Log in / Create account stay visible from 1024 px.
+- **Home page on phones:** shorter (compact rows instead of large cards, category tiles two per row, less empty space). A hero photo uploaded in the admin panel now shows on phones and tablets too; the drawn picture stays desktop-only.
+- **Order progress:** only reached steps have a tick; later steps show their number.
+- **Headings:** every page title on the website uses the display font (rule for `h1` in `.theme-store`); the admin panel is unchanged.
+- **Buttons next to a form field** use the new size `field` (44 px, the same height as the field).
+- **Admin:** on the order page, source and seller are under the product name, so all amounts fit at 1280 px. On phones, list filters are behind a "Filters" button that shows how many are in use.

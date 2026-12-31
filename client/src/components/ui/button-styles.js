@@ -25,6 +25,7 @@ const VARIANTS = {
 const SIZES = {
   sm: 'h-8 rounded-lg px-3 text-sm',
   md: 'h-10 rounded-xl px-4 text-sm',
+  field: 'h-11 rounded-xl px-5 text-sm', // same height as a form field next to it
   lg: 'h-12 rounded-xl px-6 text-base',
 };
 

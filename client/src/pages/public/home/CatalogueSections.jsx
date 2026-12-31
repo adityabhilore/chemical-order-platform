@@ -28,9 +28,9 @@ function CategoryTile({ category }) {
         aria-hidden="true"
         className="absolute inset-0 bg-linear-to-t from-neutral-950/85 via-neutral-950/30 to-transparent"
       />
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
+      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-5">
         <span className="min-w-0">
-          <span className="block font-display text-xl leading-snug font-semibold text-white">
+          <span className="block font-display text-base leading-snug font-semibold wrap-anywhere text-white sm:text-xl">
             {category.name}
           </span>
           <span className="mt-1 block text-sm text-neutral-200">
@@ -39,7 +39,7 @@ function CategoryTile({ category }) {
         </span>
         <span
           aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition-colors group-hover:bg-accent-300 group-hover:text-neutral-950"
+          className="hidden size-9 shrink-0 place-items-center rounded-full bg-white/15 sm:grid text-white backdrop-blur transition-colors group-hover:bg-accent-300 group-hover:text-neutral-950"
         >
           <ArrowUpRight className="size-4" />
         </span>
@@ -59,7 +59,7 @@ export function CategoriesSection() {
   if (data && shown.length === 0) return null;
 
   return (
-    <section aria-labelledby="categories-title" className="py-16 sm:py-24">
+    <section aria-labelledby="categories-title" className="py-12 sm:py-24">
       <Container>
         <SectionHeading
           id="categories-title"
@@ -73,16 +73,16 @@ export function CategoriesSection() {
         ) : !data ? (
           <LoadingRegion
             label="Loading categories…"
-            className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+            className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-4"
           >
             {Array.from({ length: 4 }, (_, index) => (
               <Skeleton key={index} className="aspect-4/3 rounded-2xl" />
             ))}
           </LoadingRegion>
         ) : (
-          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-4">
             {shown.slice(0, MAX_CATEGORIES).map((category) => (
-              <li key={category.slug}>
+              <li key={category.slug} className="min-w-0 max-sm:only:col-span-2">
                 <CategoryTile category={category} />
               </li>
             ))}
@@ -102,7 +102,7 @@ export function FeaturedProductsSection() {
   if (data && data.items.length === 0) return null;
 
   return (
-    <section aria-labelledby="featured-title" className="bg-neutral-50 py-16 sm:py-24">
+    <section aria-labelledby="featured-title" className="bg-neutral-50 py-12 sm:py-24">
       <Container>
         <SectionHeading
           id="featured-title"

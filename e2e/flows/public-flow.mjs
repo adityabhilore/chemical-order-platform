@@ -212,6 +212,22 @@ check(
     (await rows.nth(0).innerText()).includes('in steps of 2'),
 );
 check('detail: quote variant', (await rows.nth(1).innerText()).includes('Request a Quote'));
+// Price box at the top of the page (D-074)
+const buyBox = page.getByRole('region', { name: 'Price and order' });
+check(
+  'price box: first pack chosen, with price and minimum order',
+  (await buyBox.getByRole('radio', { name: /2\.5 L Glass bottle/ }).isChecked()) &&
+    (await buyBox.innerText()).includes('Minimum order: 2 packs, in steps of 2') &&
+    (await buyBox.innerText()).includes('₹1,500.00\n') &&
+    (await buyBox.getByRole('link', { name: 'Log in to order' }).isVisible()),
+);
+await buyBox.getByText('200 L HDPE drum').click();
+check(
+  'price box: other pack -> Request a Quote, its own minimum',
+  (await buyBox.getByRole('radio', { name: /200 L HDPE drum/ }).isChecked()) &&
+    (await buyBox.innerText()).includes('Request a Quote') &&
+    !(await buyBox.innerText()).includes('excluding taxes'),
+);
 check('detail: no-docs message', await page.getByText('No documents online yet').isVisible());
 check('detail: description line breaks kept', await page.getByText('Line two.').isVisible());
 const leaks2 = await noSecrets(page);
@@ -236,6 +252,34 @@ check(
     ),
 );
 check('detail: scrolled to top', (await page.evaluate(() => window.scrollY)) === 0);
+
+// ---- Search in the header, from any page (D-074) ------------------------------
+await page.goto(BASE + '/contact', { waitUntil: 'networkidle' });
+const banner = page.getByRole('banner');
+await banner.getByRole('button', { name: 'Search products' }).click();
+const headerBox = banner.getByRole('searchbox', { name: 'Search the catalogue' });
+check(
+  'header search: opens with the cursor in the box',
+  await headerBox.evaluate((input) => input === document.activeElement),
+);
+await page.keyboard.press('Escape');
+check(
+  'header search: Esc closes it, focus back on the button',
+  (await headerBox.count()) === 0 &&
+    (await banner
+      .getByRole('button', { name: 'Search products' })
+      .evaluate((button) => button === document.activeElement)),
+);
+await banner.getByRole('button', { name: 'Search products' }).click();
+await headerBox.fill('108-88-3');
+await headerBox.press('Enter');
+await page.waitForURL(/\/products\?q=108-88-3$/);
+check(
+  'header search: finds by CAS number and closes',
+  (await waitCards(1)) &&
+    (await cards().first().innerText()).includes('Toluene') &&
+    (await headerBox.count()) === 0,
+);
 
 await page.goto(BASE + '/products/methanol-draft', { waitUntil: 'networkidle' });
 check(
@@ -290,6 +334,26 @@ check(
   (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) === 0,
 );
 await page.screenshot({ path: `${OUT}/detail-360.png`, fullPage: true });
+
+// Home on a phone: an uploaded photo is shown (it was desktop-only before D-074)
+await page.route('**/api/v1/site', async (route) => {
+  const response = await route.fetch();
+  const body = await response.json();
+  body.data.settings.heroImageUrl = '/favicon.svg';
+  body.data.settings.heroImageAlt = 'Test hero photo';
+  await route.fulfill({ response, json: body });
+});
+await page.goto(BASE + '/home', { waitUntil: 'networkidle' });
+check(
+  'phone home: hero photo visible',
+  await page.getByRole('img', { name: 'Test hero photo' }).isVisible(),
+);
+check(
+  'phone home: no sideways scroll',
+  (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) === 0,
+);
+await page.screenshot({ path: `${OUT}/home-360.png`, fullPage: true });
+await page.unroute('**/api/v1/site');
 
 // ---- Admin: "View on website" --------------------------------------------------
 await page.setViewportSize({ width: 1280, height: 900 });

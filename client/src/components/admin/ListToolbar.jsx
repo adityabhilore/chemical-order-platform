@@ -1,4 +1,6 @@
-import { Search } from 'lucide-react';
+import { Children, useId, useState } from 'react';
+import { Search, SlidersHorizontal } from 'lucide-react';
+import { Button } from '../ui/Button.jsx';
 import { SelectField } from '../ui/SelectField.jsx';
 import { TextField } from '../ui/TextField.jsx';
 
@@ -8,8 +10,22 @@ const STATUS_OPTIONS = [
   { value: 'inactive', label: 'Inactive only' },
 ];
 
-/** Search box + filters above an admin list. Extra filters go in `children`. */
-export function ListToolbar({ search, onSearchChange, searchPlaceholder, children }) {
+/**
+ * Search box + filters above an admin list. Extra filters go in `children`. On phones, two or
+ * more filters are behind a "Filters" button, so the list itself stays near the top;
+ * `activeFilters` (how many are in use) is shown on that button.
+ */
+export function ListToolbar({
+  search,
+  onSearchChange,
+  searchPlaceholder,
+  activeFilters = 0,
+  children,
+}) {
+  const [open, setOpen] = useState(false);
+  const filtersId = useId();
+  const collapsible = Children.count(children) > 1;
+
   return (
     <div
       role="search"
@@ -25,7 +41,22 @@ export function ListToolbar({ search, onSearchChange, searchPlaceholder, childre
         className="sm:col-span-2 lg:flex-1"
         autoComplete="off"
       />
-      {children}
+      {collapsible && (
+        <Button
+          variant="secondary"
+          leftIcon={SlidersHorizontal}
+          aria-expanded={open}
+          aria-controls={filtersId}
+          onClick={() => setOpen((current) => !current)}
+          className="sm:hidden"
+        >
+          {open ? 'Hide filters' : 'Filters'}
+          {activeFilters > 0 && ` (${activeFilters})`}
+        </Button>
+      )}
+      <div id={filtersId} className={collapsible && !open ? 'hidden sm:contents' : 'contents'}>
+        {children}
+      </div>
     </div>
   );
 }

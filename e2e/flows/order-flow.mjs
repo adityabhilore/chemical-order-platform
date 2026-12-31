@@ -90,7 +90,18 @@ check(
   (await cartBadge().getAttribute('aria-label')) === 'Cart, 1 item',
 );
 const drum = page.locator('#packs table tbody tr').filter({ hasText: '200 L HDPE drum' });
-await drum.getByRole('button', { name: /^Add/ }).click();
+// The second pack is added from the price box at the top (D-074)
+const buyBox = page.getByRole('region', { name: 'Price and order' });
+check('price box: "in your cart" hint', await visible(buyBox.getByText('4 in your cart')));
+await buyBox.scrollIntoViewIfNeeded();
+await page.screenshot({ path: `${OUT}/product-1280.png` });
+await buyBox.getByText('200 L HDPE drum').click();
+check(
+  'price box: another pack starts with its own minimum (1)',
+  (await buyBox.getByRole('spinbutton').inputValue()) === '1',
+);
+await buyBox.getByRole('button', { name: /^Add to cart/ }).click();
+check('price box: adds to the cart', await visible(buyBox.getByText('1 in your cart')));
 await visible(drum.getByText('1 in your cart'));
 check('panel: 2 lines after second add', (await panel().locator('li article').count()) === 2);
 check(
@@ -192,6 +203,14 @@ await page.unroute(/OrderDetailPage.*\.js/);
 const orderNumber = page.url().split('/').pop();
 check('placed: success message', await visible(page.getByText('Your order request was sent')));
 check('placed: pending', await visible(page.locator('h1').getByText('Pending')));
+const steps = page.getByRole('list', { name: 'Progress' }).getByRole('listitem');
+check(
+  'placed: only the reached step has a tick, the others a number',
+  (await steps.locator('svg').count()) === 1 &&
+    (await steps.nth(0).locator('svg').count()) === 1 &&
+    (await steps.nth(1).innerText()).startsWith('2'),
+);
+await page.screenshot({ path: `${OUT}/order-placed-1280.png` });
 check('placed: subtotal ₹9,000.00', await visible(page.getByText('₹9,000.00')));
 check('placed: quote line', await visible(page.getByText('Request a Quote')));
 check('placed: note shown', await visible(page.getByText('Please send the COA with the goods.')));

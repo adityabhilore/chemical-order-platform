@@ -245,6 +245,12 @@ await page
   .first()
   .click();
 check('emails: sent again', await visible(page.getByText(`Email sent to ${email}.`)));
+check(
+  'order: every item column fits at 1280 px, "Line total" included',
+  await page
+    .getByRole('table', { name: 'Items in this request' })
+    .evaluate((table) => table.parentElement.scrollWidth <= table.parentElement.clientWidth),
+);
 await page.screenshot({ path: `${OUT}/order-detail-1280.png`, fullPage: true });
 
 // Customer sees prices and status, not the team notes
@@ -312,6 +318,18 @@ for (const path of ['/admin', `/admin/orders/${N}`, '/admin/customers', '/admin/
   check(`phone: ${path} no sideways scroll`, overflow === 0, String(overflow));
 }
 await page.screenshot({ path: `${OUT}/order-detail-360.png`, fullPage: true });
+await page.goto(`${BASE}/admin/products`, { waitUntil: 'networkidle' });
+const statusFilter = page.getByRole('combobox', { name: 'Status' });
+check('phone: product filters start closed', !(await statusFilter.isVisible()));
+await page.getByRole('button', { name: 'Filters' }).click();
+await statusFilter.selectOption({ index: 1 });
+await page.getByRole('button', { name: 'Hide filters (1)' }).click();
+check(
+  'phone: Filters button hides them again and shows how many are on',
+  !(await statusFilter.isVisible()) &&
+    (await page.getByRole('button', { name: 'Filters (1)' }).isVisible()),
+);
+await page.screenshot({ path: `${OUT}/products-360.png` });
 await page.goto(`${BASE}/admin`, { waitUntil: 'networkidle' });
 await page.screenshot({ path: `${OUT}/dashboard-360.png`, fullPage: true });
 

@@ -175,7 +175,7 @@ export default function OrderDetailPage() {
               </li>
             ))}
           </ul>
-          <div className="border-t border-neutral-200 bg-neutral-50 px-5 py-4 text-sm sm:px-6">
+          <div className="rounded-b-2xl border-t border-neutral-200 bg-neutral-50 px-5 py-4 text-sm sm:px-6">
             <dl className="flex justify-between gap-4">
               <dt className="font-medium text-neutral-900">Subtotal of priced items</dt>
               <dd className="text-lg font-semibold text-neutral-950 tabular-nums">
@@ -273,10 +273,16 @@ function StatusSteps({ order }) {
               done ? 'border-primary-200 bg-primary-50/60' : 'border-neutral-200 bg-white',
             )}
           >
-            <CircleCheck
-              className={cn('size-5', done ? 'text-primary-600' : 'text-neutral-300')}
-              aria-hidden="true"
-            />
+            {done ? (
+              <CircleCheck className="size-5 shrink-0 text-primary-600" aria-hidden="true" />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="grid size-5 shrink-0 place-items-center rounded-full border border-neutral-450 text-xs leading-none text-neutral-600"
+              >
+                {index + 1}
+              </span>
+            )}
             <span>
               <span
                 className={cn('block font-medium', done ? 'text-neutral-900' : 'text-neutral-600')}

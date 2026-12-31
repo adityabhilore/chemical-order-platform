@@ -113,6 +113,7 @@ export default function ProductListPage() {
           setPage(1);
         }}
         searchPlaceholder="Name, CAS number, synonym or SKU"
+        activeFilters={Object.values(filters).filter(Boolean).length}
       >
         <SelectField
           label="Status"

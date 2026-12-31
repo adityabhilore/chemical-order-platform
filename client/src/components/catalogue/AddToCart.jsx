@@ -13,8 +13,9 @@ import { Button, ButtonLink } from '../ui/Button.jsx';
  * Number of packs + "Add to cart" for one pack size. After adding, the slide-out cart
  * opens with the new total. Visitors are asked to log in (and come back here); admins are
  * told ordering is for customer accounts.
+ * `prominent`: larger, for the price box at the top of the product page.
  */
-export function AddToCart({ productName, variant }) {
+export function AddToCart({ productName, variant, prominent = false }) {
   const { status, isCustomer } = useAuth();
   const { cart, add, openPanel } = useCart();
   const toast = useToast();
@@ -24,11 +25,18 @@ export function AddToCart({ productName, variant }) {
   const [error, setError] = useState(null);
   const [adding, setAdding] = useState(false);
 
-  if (status === 'loading') return <div className="h-8" aria-hidden="true" />;
+  if (status === 'loading') {
+    return <div className={prominent ? 'h-10' : 'h-8'} aria-hidden="true" />;
+  }
   if (status === 'anonymous') {
     const next = encodeURIComponent(location.pathname);
     return (
-      <ButtonLink to={`/login?next=${next}`} size="sm" variant="secondary">
+      <ButtonLink
+        to={`/login?next=${next}`}
+        size={prominent ? 'md' : 'sm'}
+        variant={prominent ? 'primary' : 'secondary'}
+        fullWidth={prominent}
+      >
         Log in to order
       </ButtonLink>
     );
@@ -74,11 +82,26 @@ export function AddToCart({ productName, variant }) {
           }}
           min={variant.minOrderQty}
           step={variant.orderQtyStep}
+          size={prominent ? 'md' : 'sm'}
           invalid={Boolean(error)}
           describedBy={error ? errorId : undefined}
         />
-        <Button size="sm" leftIcon={ShoppingCart} loading={adding} onClick={handleAdd}>
-          Add<span className="sr-only"> {pack} to cart</span>
+        <Button
+          size={prominent ? 'md' : 'sm'}
+          leftIcon={ShoppingCart}
+          loading={adding}
+          onClick={handleAdd}
+          className={prominent ? 'flex-1' : undefined}
+        >
+          {prominent ? (
+            <>
+              Add to cart<span className="sr-only">: {pack}</span>
+            </>
+          ) : (
+            <>
+              Add<span className="sr-only"> {pack} to cart</span>
+            </>
+          )}
         </Button>
       </div>
       {error && (

@@ -147,6 +147,7 @@ export default function CatalogueListPage() {
               <div className="flex items-end gap-2">
                 <Button
                   variant="secondary"
+                  size="field"
                   leftIcon={SlidersHorizontal}
                   className="lg:hidden"
                   onClick={() => setFiltersOpen(true)}
@@ -310,7 +311,9 @@ function SearchForm({ initial, onSearch }) {
         autoComplete="off"
         enterKeyHint="search"
       />
-      <Button type="submit">Search</Button>
+      <Button type="submit" size="field">
+        Search
+      </Button>
     </form>
   );
 }
