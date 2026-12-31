@@ -1,0 +1,23 @@
+{
+  "name": "@bhilore/shared",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Code shared by client and server: validation schemas and constants",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./schemas/auth": "./src/schemas/auth.js",
+    "./schemas/catalogue": "./src/schemas/catalogue.js",
+    "./constants/catalogue": "./src/constants/catalogue.js",
+    "./schemas/account": "./src/schemas/account.js",
+    "./constants/account": "./src/constants/account.js",
+    "./schemas/adminOrders": "./src/schemas/adminOrders.js",
+    "./schemas/content": "./src/schemas/content.js",
+    "./constants/content": "./src/constants/content.js",
+    "./constants/richText": "./src/constants/richText.js",
+    "./text/marks": "./src/text/marks.js"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

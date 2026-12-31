@@ -1,0 +1,37 @@
+{
+  "name": "bhilore",
+  "private": true,
+  "version": "0.1.0",
+  "description": "B2B chemical marketplace: one catalogue, order requests, admin panel",
+  "workspaces": [
+    "client",
+    "server",
+    "shared",
+    "e2e"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,green \"cd server && node --run dev\" \"cd client && node --run dev\"",
+    "dev:server": "cd server && node --run dev",
+    "dev:client": "cd client && node --run dev",
+    "build": "cd client && node --run build",
+    "start": "cd server && node --run start",
+    "share": "node scripts/share.mjs",
+    "db:deploy": "cd server && node --run db:deploy",
+    "db:seed": "cd server && node --run db:seed",
+    "lint": "cd client && node --run lint",
+    "test": "cd server && node --run test",
+    "test:e2e": "cd e2e && node --run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "prettier": "^3.10.3"
+  },
+  "overrides": {
+    "effect": "^3.22.6"
+  }
+}
