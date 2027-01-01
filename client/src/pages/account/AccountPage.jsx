@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { useAuth } from '../../auth/auth-context.js';
+import { ChangePasswordCard } from '../../components/account/ChangePasswordCard.jsx';
 import { VerifyEmailNotice } from '../../components/account/VerifyEmailNotice.jsx';
 import { FormField } from '../../components/admin/FormField.jsx';
 import { FormModal } from '../../components/admin/FormModal.jsx';
@@ -151,6 +152,7 @@ export default function AccountPage() {
               </DetailRow>
             </dl>
           </Card>
+          <ChangePasswordCard />
         </div>
       </div>
 

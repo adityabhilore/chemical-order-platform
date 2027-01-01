@@ -182,11 +182,14 @@ export async function queueEnquiryNotifications(enquiry) {
  * Account emails (confirm email, reset password). Their links contain a one-time secret
  * that is never stored, so they cannot be retried from the log: the user asks for a new
  * link instead. The log row still records whether sending worked.
+ * Sent in the background; with `wait: true` it waits and returns whether it was sent.
  */
-export async function queueAccountEmail({ type, to, content }) {
+export async function queueAccountEmail({ type, to, content, wait = false }) {
   const log = await prisma.notificationLog.create({
     data: { type, channel: 'EMAIL', recipient: to },
     select: { id: true },
   });
+  if (wait) return attempt(log.id, { to, ...content });
   inBackground(() => attempt(log.id, { to, ...content }));
+  return true;
 }

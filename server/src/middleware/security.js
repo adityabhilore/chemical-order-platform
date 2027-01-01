@@ -22,6 +22,14 @@ export const loginLimiter = limiter({
   message: 'Too many failed login attempts. Please wait 15 minutes and try again.',
 });
 
+/** Failed password changes per IP: stops guessing the current password on an open session. */
+export const passwordLimiter = limiter({
+  windowMs: 15 * 60 * 1000,
+  limit: env.RATE_LIMIT_LOGIN_MAX,
+  skipSuccessfulRequests: true,
+  message: 'Too many attempts. Please wait 15 minutes and try again.',
+});
+
 /** New accounts per IP per hour: stops mass fake sign-ups. */
 export const registerLimiter = limiter({
   windowMs: 60 * 60 * 1000,

@@ -37,6 +37,15 @@ export function CartProvider({ children }) {
     (variantId) => api.delete(`/cart/items/${variantId}`).then(apply),
     [apply],
   );
+  // "Order again": also tells what could not be added
+  const reorder = useCallback(
+    (orderNumber) =>
+      api.post(`/orders/${orderNumber}/reorder`).then(({ cart: updated, ...result }) => {
+        apply({ cart: updated });
+        return result;
+      }),
+    [apply],
+  );
 
   const cart = isCustomer ? (query.data?.cart ?? null) : null;
   const value = useMemo(
@@ -48,6 +57,7 @@ export function CartProvider({ children }) {
       add,
       setQuantity,
       remove,
+      reorder,
       reload,
       panelOpen: isCustomer && panelOpen,
       openPanel,
@@ -61,6 +71,7 @@ export function CartProvider({ children }) {
       add,
       setQuantity,
       remove,
+      reorder,
       reload,
       panelOpen,
       openPanel,

@@ -54,7 +54,7 @@ export default function RegisterPage() {
     try {
       const user = await createAccount(details);
       toast.success(
-        `Account created. Welcome, ${user.name.split(' ')[0]}! Please confirm your email: we sent you a link.`,
+        `Account created. Welcome, ${user.name.split(' ')[0]}! Please confirm your email with the link we send you.`,
         { duration: 8000 },
       );
       // GuestOnly (router.jsx) now sends the new customer onwards

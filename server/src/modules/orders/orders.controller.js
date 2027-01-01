@@ -15,6 +15,10 @@ export async function getOrder(req, res) {
   send(res, { order: await service.getOrder(req.user.id, req.params.orderNumber) });
 }
 
+export async function reorder(req, res) {
+  send(res, await service.reorder(req.user.id, req.params.orderNumber));
+}
+
 export async function cancelOrder(req, res) {
   send(res, {
     order: await service.cancelOrder(req.user.id, req.params.orderNumber, req.body.reason),

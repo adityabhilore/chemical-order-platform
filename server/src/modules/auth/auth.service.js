@@ -154,6 +154,41 @@ export async function logout(rawToken) {
   });
 }
 
+/**
+ * Changes the password of the logged-in user. Every session ends (someone else may be using
+ * the old password), unused reset links stop working, and a new session keeps this device
+ * logged in. Returns that session.
+ */
+export async function changePassword(user, { currentPassword, newPassword }, meta) {
+  const wrongPassword = (message) =>
+    new AppError(400, message, {
+      code: 'WRONG_PASSWORD',
+      details: [{ field: 'currentPassword', message }],
+    });
+  if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+    throw wrongPassword('This is not your current password');
+  }
+  const passwordHash = await hashPassword(newPassword);
+  const now = new Date();
+  return prisma.$transaction(async (tx) => {
+    // Only when the password is still the one just checked (two changes at the same moment)
+    const { count } = await tx.user.updateMany({
+      where: { id: user.id, passwordHash: user.passwordHash },
+      data: { passwordHash },
+    });
+    if (count === 0) throw wrongPassword('Your password was just changed. Please try again');
+    await tx.refreshToken.updateMany({
+      where: { userId: user.id, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    await tx.userToken.updateMany({
+      where: { userId: user.id, type: 'PASSWORD_RESET', usedAt: null },
+      data: { usedAt: now },
+    });
+    return startSession(user, meta, undefined, tx);
+  });
+}
+
 async function revokeFamily(familyId) {
   await prisma.refreshToken.updateMany({
     where: { familyId, revokedAt: null },

@@ -444,6 +444,11 @@ Started 18-12-2026 after the owner approved Phase 8.
 - ✅ D-074: order from the price box on the product page, search in the header, shorter home page on phones, hero photo on phones, clearer order progress, one heading style, admin order table fits at 1280 px, admin filters behind a button on phones
 - ✅ D-075: policies only in the footer, order bar on phones, products start higher on phones, full rows with few items, facts under the photo, at most 2 messages at once, admin products as cards on phones
 
+### Customer fixes (01-01-2027)
+
+- ✅ D-076: "Ask us for this product" when a search finds nothing; out-of-stock packs cannot be ordered; messages say an email was sent only when it was; "Order again"; change password on My account
+- ⬜ Owner: fill in the email settings (`SMTP_*`, `MAIL_FROM`, `ADMIN_NOTIFY_EMAIL` in `server/.env`): without them new customers cannot confirm their email, so they cannot send an order request
+
 ## Phase 10: AWS deployment — ⏸️ on hold
 
 On hold by the owner's decision (20-12-2026). No AWS resources are planned, created or configured until the owner says to start. The code stays deployment-ready (settings from environment variables, `docs/PRODUCTION.md`).

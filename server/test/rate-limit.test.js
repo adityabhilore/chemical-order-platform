@@ -33,6 +33,22 @@ test('after 10 failed logins, even the right password is refused for a while', a
   assert.equal(blocked.body.error.code, 'RATE_LIMITED');
 });
 
+test('guessing the current password of an open session stops after 10 tries (D-076)', async () => {
+  // Logging in is blocked by the test above, so the session is made another way
+  const user = await prisma.user.findUnique({ where: { email: 'buyer@example.com' } });
+  const { signAccessToken } = await import('../src/lib/tokens.js');
+  const { ACCESS_COOKIE } = await import('../src/lib/authCookies.js');
+  const change = (currentPassword) =>
+    request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Cookie', `${ACCESS_COOKIE}=${signAccessToken(user)}`)
+      .send({ currentPassword, newPassword: 'BrandNewPass9' });
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    assert.equal((await change(`Wrong${attempt}`)).status, 400, `attempt ${attempt}`);
+  }
+  assert.equal((await change('RightPass123')).status, 429);
+});
+
 test('only 5 sign-ups per hour from one network', async () => {
   const signUp = (n) =>
     request(app)

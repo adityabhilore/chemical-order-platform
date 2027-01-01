@@ -3,6 +3,7 @@
 // background. If an email fails, the enquiry is still in the Admin Panel.
 import { z } from 'zod';
 import { paginate } from '../../lib/listQuery.js';
+import { mailer } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../utils/AppError.js';
 import { queueEnquiryNotifications } from '../notifications/notifications.service.js';
@@ -11,9 +12,11 @@ import { VISIBLE_PRODUCT } from '../storefront/storefront.service.js';
 /**
  * POST /api/v1/enquiries. `website` is the hidden trap field: when a robot fills it, we answer
  * "sent" without saving anything, so the robot learns nothing.
+ * `emailCopy`: whether the sender can expect a copy by email (email is set up).
  */
 export async function createEnquiry({ website, productId, ...data }) {
-  if (website?.trim()) return { received: true };
+  const answer = { received: true, emailCopy: mailer.isConfigured() };
+  if (website?.trim()) return answer;
 
   let productName = null;
   if (productId) {
@@ -34,7 +37,7 @@ export async function createEnquiry({ website, productId, ...data }) {
     data: { ...data, productId: productId ?? null, productName },
   });
   await queueEnquiryNotifications(enquiry);
-  return { received: true };
+  return answer;
 }
 
 // --- Admin ----------------------------------------------------------------------

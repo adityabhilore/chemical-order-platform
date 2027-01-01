@@ -1,10 +1,11 @@
 // One order request: status steps, items (as saved when sent), totals, address,
 // "Cancel request" while Pending (D-055) and a WhatsApp link to the team (D-056).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ORDER_STATUSES } from '@bhilore/shared/constants/account';
 import { CircleCheck, CircleX, MessageCircle, PackageX } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router';
 import { AddressLines } from '../../components/account/AddressCard.jsx';
+import { ReorderButton } from '../../components/account/ReorderButton.jsx';
 import { useToast } from '../../components/feedback/toast-context.js';
 import { Container } from '../../components/layout/Container.jsx';
 import { OrderStatusBadge } from '../../components/status/StatusBadges.jsx';
@@ -31,12 +32,40 @@ import { useSite } from '../../site/site-context.js';
 const STEPS = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
 const STATUS_TEXT = Object.fromEntries(ORDER_STATUSES.map((status) => [status.value, status]));
 
+const EMAIL_CHECK_MS = 4000;
+const emailText = (order) =>
+  ({
+    SENT: `We emailed a copy to ${order.email}.`,
+    PENDING: `We are emailing a copy to ${order.email}.`,
+  })[order.confirmationEmail] ??
+  'We could not email you a copy, but your request is saved and our team can see it.';
+
 export default function OrderDetailPage() {
   const { orderNumber } = useParams();
   const location = useLocation();
   const { whatsappLink } = useSite();
   const query = useApiQuery(`/orders/${encodeURIComponent(orderNumber)}`);
   const order = query.data?.order;
+  const { setData } = query;
+  const justPlaced = location.state?.placed === true;
+  const emailPending = justPlaced && order?.confirmationEmail === 'PENDING';
+  const [reordered, setReordered] = useState(null); // { orderNumber, added, adjusted, skipped }
+
+  // The email is sent after the order is saved: look once more how it went
+  useEffect(() => {
+    if (!emailPending) return undefined;
+    let current = true;
+    const timer = setTimeout(async () => {
+      const fresh = await api.get(`/orders/${orderNumber}`).catch(() => null);
+      if (!current || !fresh) return;
+      const { confirmationEmail } = fresh.order;
+      setData((data) => ({ ...data, order: { ...data.order, confirmationEmail } }));
+    }, EMAIL_CHECK_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [emailPending, orderNumber, setData]);
 
   if (query.error) {
     const missing = query.error.status === 404;
@@ -72,7 +101,6 @@ export default function OrderDetailPage() {
     );
   }
 
-  const justPlaced = location.state?.placed === true;
   const whatsapp = whatsappLink(
     `Hello, I have a question about my order request ${order.orderNumber}.`,
   );
@@ -90,10 +118,11 @@ export default function OrderDetailPage() {
 
       {justPlaced && (
         <Alert tone="success" title="Your order request was sent" className="mt-6">
-          We emailed a copy to {order.email}. This is not a confirmed order yet: our team will
-          contact you to confirm the price, availability and delivery.
+          {emailText(order)} This is not a confirmed order yet: our team will contact you to confirm
+          the price, availability and delivery.
         </Alert>
       )}
+      {reordered?.orderNumber === order.orderNumber && <ReorderResult result={reordered} />}
 
       <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -120,6 +149,10 @@ export default function OrderDetailPage() {
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           )}
+          <ReorderButton
+            orderNumber={order.orderNumber}
+            onResult={(result) => setReordered({ orderNumber: order.orderNumber, ...result })}
+          />
           {order.canCancel && (
             <CancelButton orderNumber={order.orderNumber} onCancelled={query.setData} />
           )}
@@ -232,6 +265,43 @@ export default function OrderDetailPage() {
         </div>
       </div>
     </Container>
+  );
+}
+
+/** After "Order again": what was left out or changed (nothing to say when all went in). */
+function ReorderResult({ result: { added, adjusted, skipped } }) {
+  if (skipped.length === 0 && adjusted === 0) return null;
+  return (
+    <div role="status" className="mt-6">
+      <Alert
+        tone={added ? 'info' : 'warning'}
+        title={
+          added === 0
+            ? 'These items cannot be ordered right now'
+            : skipped.length
+              ? 'Some items are in your cart, others could not be added'
+              : 'The items are in your cart'
+        }
+      >
+        {skipped.length > 0 && (
+          <ul className="list-disc pl-5">
+            {skipped.map(({ name, reason }, index) => (
+              <li key={index}>
+                {name}: {reason}
+              </li>
+            ))}
+          </ul>
+        )}
+        {adjusted > 0 && (
+          <p>Some quantities were raised to today&rsquo;s minimum order. Please check them.</p>
+        )}
+        {added > 0 && (
+          <Link to="/cart" className="mt-2 inline-block font-semibold underline">
+            View cart
+          </Link>
+        )}
+      </Alert>
+    </div>
   );
 }
 

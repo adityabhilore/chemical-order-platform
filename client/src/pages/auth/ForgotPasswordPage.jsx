@@ -45,9 +45,9 @@ export default function ForgotPasswordPage() {
               Check your email
             </h1>
             <p className="mt-2 text-sm text-neutral-600">
-              If an account exists for <strong className="break-all">{sentTo}</strong>, we have sent
-              a link to choose a new password. The link works once, for 30 minutes. Also check your
-              spam folder.
+              If an account exists for <strong className="break-all">{sentTo}</strong>, a link to
+              choose a new password is on its way. The link works once, for 30 minutes. Also check
+              your spam folder.
             </p>
             <Button variant="secondary" className="mt-6" onClick={() => setSentTo(null)}>
               Use another email

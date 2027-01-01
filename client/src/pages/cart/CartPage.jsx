@@ -108,7 +108,7 @@ function CartLine({ line }) {
   const timer = useRef(null);
   const { product, variant } = line;
   const pack = formatPack(variant.packSize, variant.packUnit, variant.packagingType);
-  const unavailable = line.problem?.code === 'UNAVAILABLE';
+  const unavailable = ['UNAVAILABLE', 'OUT_OF_STOCK'].includes(line.problem?.code);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 

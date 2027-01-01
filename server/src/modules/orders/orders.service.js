@@ -11,10 +11,10 @@
 import { ORDER_STATUSES } from '@bhilore/shared/constants/account';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { yearInIndia } from '../../lib/format.js';
+import { formatPack, yearInIndia } from '../../lib/format.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../utils/AppError.js';
-import { confirmedPrice, lineProblem } from '../cart/cart.service.js';
+import { addOrderedItems, confirmedPrice, getCart, lineProblem } from '../cart/cart.service.js';
 import { queueOrderNotifications } from '../notifications/notifications.service.js';
 
 /** Allow-list of what a customer sees of their own order (no private fields: rule 3). */
@@ -59,16 +59,33 @@ const CUSTOMER_ORDER_SELECT = {
     orderBy: { id: 'asc' },
   },
   statusHistory: { select: { toStatus: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
+  // Only whether our "we received your request" email went out (the page says so honestly)
+  notifications: {
+    where: { type: 'ORDER_REQUEST_CUSTOMER' },
+    select: { status: true },
+    orderBy: { createdAt: 'desc' },
+    take: 1,
+  },
 };
 
 function toCustomerOrder(order) {
-  const { addressLine1, addressLine2, city, state, pincode, country, statusHistory, ...rest } =
-    order;
+  const {
+    addressLine1,
+    addressLine2,
+    city,
+    state,
+    pincode,
+    country,
+    statusHistory,
+    notifications,
+    ...rest
+  } = order;
   return {
     ...rest,
     address: { line1: addressLine1, line2: addressLine2, city, state, pincode, country },
     history: statusHistory.map((entry) => ({ status: entry.toStatus, at: entry.createdAt })),
     canCancel: order.status === 'PENDING',
+    confirmationEmail: notifications[0]?.status ?? null, // PENDING | SENT | FAILED
   };
 }
 
@@ -86,6 +103,7 @@ const CHECKOUT_VARIANT_SELECT = {
   price: true,
   minOrderQty: true,
   orderQtyStep: true,
+  availability: true,
   isActive: true,
   grade: { select: { name: true } },
   product: {
@@ -102,6 +120,10 @@ const CHECKOUT_VARIANT_SELECT = {
     },
   },
 };
+
+/** One cart change at a time per customer, until the transaction ends. */
+const lockCustomer = (tx, userId) =>
+  tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))`;
 
 /** Next ORQ-YYYY-NNNNNN. One statement: two customers at the same moment get different numbers. */
 async function nextOrderNumber(tx) {
@@ -128,7 +150,7 @@ export async function placeOrder(user, { addressId, customerNote }) {
 
   const order = await prisma.$transaction(async (tx) => {
     // 1. One order request at a time per customer
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${user.id}, 0))`;
+    await lockCustomer(tx, user.id);
 
     // 2. The cart, fresh from the database
     const cart = await tx.cartItem.findMany({
@@ -323,4 +345,38 @@ export async function cancelOrder(userId, orderNumber, reason) {
     console.error('[orders] could not queue cancel notification for order', order.id, error);
   }
   return getOrder(userId, orderNumber);
+}
+
+/**
+ * POST /orders/:orderNumber/reorder: fills the cart with the packs of an earlier request
+ * (any status, own requests only). Nothing is sent: the customer checks the cart first.
+ */
+export async function reorder(userId, orderNumber) {
+  const result = await prisma.$transaction(async (tx) => {
+    await lockCustomer(tx, userId);
+    const order = await tx.order.findFirst({
+      where: { orderNumber, userId },
+      select: {
+        items: {
+          select: {
+            variantId: true,
+            quantity: true,
+            productName: true,
+            packSize: true,
+            packUnit: true,
+            packagingType: true,
+          },
+          orderBy: { id: 'asc' },
+        },
+      },
+    });
+    if (!order) throw notFound();
+    const lines = order.items.map((item) => ({
+      variantId: item.variantId,
+      quantity: item.quantity,
+      name: `${item.productName}, ${formatPack(item.packSize, item.packUnit, item.packagingType)}`,
+    }));
+    return addOrderedItems(tx, userId, lines);
+  });
+  return { cart: await getCart(userId), ...result };
 }

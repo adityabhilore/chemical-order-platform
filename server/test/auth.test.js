@@ -255,6 +255,68 @@ describe('POST /auth/refresh (rotation)', () => {
   });
 });
 
+describe('POST /auth/change-password (D-076)', () => {
+  const account = { email: 'user@example.com', password: 'AdminPass123' };
+  const NEW_PASSWORD = 'BrandNewPass9';
+  const login = (password) => post(request(app), '/auth/login', { email: account.email, password });
+  const change = (agent, currentPassword, newPassword) =>
+    post(agent, '/auth/change-password', { currentPassword, newPassword });
+
+  for (const role of ['CUSTOMER', 'ADMIN']) {
+    test(`${role}: this device stays logged in, other devices and reset links stop working`, async () => {
+      const user = await createUser({ ...account, role });
+      await prisma.userToken.create({
+        data: {
+          userId: user.id,
+          type: 'PASSWORD_RESET',
+          tokenHash: hashToken('old-link'),
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+      });
+      const here = await loggedInAgent(account);
+      const other = await loggedInAgent(account);
+
+      const res = await change(here.agent, account.password, NEW_PASSWORD);
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      assert.equal((await post(here.agent, '/auth/refresh')).status, 200);
+      assert.equal((await post(other.agent, '/auth/refresh')).status, 401);
+      assert.equal(await prisma.userToken.count({ where: { usedAt: null } }), 0);
+      assert.equal((await login(account.password)).status, 401);
+      assert.equal((await login(NEW_PASSWORD)).status, 200);
+    });
+  }
+
+  test('wrong current, same or weak new password: refused, nothing changes', async () => {
+    await createUser(account);
+    const { agent } = await loggedInAgent(account);
+    for (const [current, next, field] of [
+      ['WrongPass123', NEW_PASSWORD, 'currentPassword'],
+      [account.password, account.password, 'newPassword'],
+      [account.password, 'short', 'newPassword'],
+    ]) {
+      const res = await change(agent, current, next);
+      assert.equal(res.status, 400);
+      assert.equal(res.body.error.details[0].field, field);
+    }
+    assert.equal((await post(agent, '/auth/refresh')).status, 200);
+    assert.equal((await login(account.password)).status, 200);
+  });
+
+  test('two changes at the same moment: only one wins', async () => {
+    await createUser(account);
+    const { agent } = await loggedInAgent(account);
+    const answers = await Promise.all([
+      change(agent, account.password, 'FirstNewPass1'),
+      change(agent, account.password, 'SecondNewPass2'),
+    ]);
+    assert.deepEqual(answers.map((res) => res.status).sort(), [200, 400]);
+  });
+
+  test('visitors: 401', async () => {
+    assert.equal((await change(request(app), account.password, NEW_PASSWORD)).status, 401);
+  });
+});
+
 describe('POST /auth/logout', () => {
   test('clears cookies and kills the refresh token', async () => {
     await createUser();

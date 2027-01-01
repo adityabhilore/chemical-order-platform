@@ -4,6 +4,7 @@
 // tokens), so someone reading the database cannot use the links. Each link works once
 // and expires. Answers never reveal whether an email address has an account.
 import { env } from '../../config/env.js';
+import { mailer } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
 import { generateRefreshToken as generateSecret, hashToken } from '../../lib/tokens.js';
 import { AppError } from '../../utils/AppError.js';
@@ -18,6 +19,9 @@ const RESEND_WAIT_MS = 60_000; // one email per minute per account
 
 const linkProblem = (message, code) =>
   new AppError(400, message, { code, details: [{ field: 'token', message }] });
+
+/** Says honestly that no email went out, instead of letting people wait for one. */
+const emailUnavailable = (message) => new AppError(503, message, { code: 'EMAIL_UNAVAILABLE' });
 
 /** Replaces any unused link of this type with a new one. Returns the raw secret. */
 async function issueToken(userId, type, lifetimeMs) {
@@ -67,10 +71,12 @@ async function findUsableToken(secret, type) {
 // Confirm email
 // ---------------------------------------------------------------------
 
-export async function sendVerificationEmail(user) {
+/** Sends in the background; with `wait: true` it waits and returns whether it was sent. */
+export async function sendVerificationEmail(user, { wait = false } = {}) {
   const secret = await issueToken(user.id, 'EMAIL_VERIFICATION', VERIFY_LINK_HOURS * 3600_000);
   await refreshEmailBrand();
-  await queueAccountEmail({
+  return queueAccountEmail({
+    wait,
     type: 'ACCOUNT_EMAIL_VERIFICATION',
     to: user.email,
     content: templates.verifyEmail({
@@ -87,15 +93,15 @@ export async function resendVerification(user) {
     throw new AppError(409, 'Your email is already confirmed.', { code: 'ALREADY_VERIFIED' });
   }
   if (await sentRecently(user.id, 'EMAIL_VERIFICATION')) {
-    throw new AppError(
-      429,
-      'We just sent you an email. Please wait a minute before asking again.',
-      {
-        code: 'RATE_LIMITED',
-      },
+    throw new AppError(429, 'Please wait a minute before asking for another email.', {
+      code: 'RATE_LIMITED',
+    });
+  }
+  if (!(await sendVerificationEmail(user, { wait: true }))) {
+    throw emailUnavailable(
+      'We could not send the email right now. Please try again later or contact us.',
     );
   }
-  await sendVerificationEmail(user);
 }
 
 /** POST /auth/verify-email. Works without being logged in (link opened on another device). */
@@ -124,8 +130,20 @@ export async function verifyEmail(secret) {
 // Reset password
 // ---------------------------------------------------------------------
 
-/** POST /auth/forgot-password. Same answer whether or not the email has an account. */
+/**
+ * POST /auth/forgot-password. Same answer whether or not the email has an account, also when
+ * email is not set up (then everyone is told that no link can be sent).
+ */
 export async function requestPasswordReset(email) {
+  await sendPasswordReset(email);
+  if (!mailer.isConfigured()) {
+    throw emailUnavailable(
+      'We cannot send emails right now. Please contact us to get back into your account.',
+    );
+  }
+}
+
+async function sendPasswordReset(email) {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || !user.isActive) return;
   if (await sentRecently(user.id, 'PASSWORD_RESET')) return; // quietly: no email flood

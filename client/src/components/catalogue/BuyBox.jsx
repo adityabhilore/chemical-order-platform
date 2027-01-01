@@ -12,10 +12,14 @@ const MAX_BUTTONS = 6;
 
 const packLabel = (variant) =>
   formatPack(variant.packSize, variant.packUnit, variant.packagingType);
-const packDetail = (variant) =>
-  [variant.grade?.name, variant.price === null ? 'Quote' : formatINR(variant.price)]
+const inStock = (variant) => variant.availability !== 'OUT_OF_STOCK';
+
+function packDetail(variant) {
+  const price = variant.price === null ? 'Quote' : formatINR(variant.price);
+  return [variant.grade?.name, inStock(variant) ? price : 'Out of stock']
     .filter(Boolean)
     .join(' · ');
+}
 
 function minimumOrder({ minOrderQty, orderQtyStep }) {
   const packs = `${formatNumber(minOrderQty)} pack${minOrderQty === 1 ? '' : 's'}`;
@@ -25,7 +29,8 @@ function minimumOrder({ minOrderQty, orderQtyStep }) {
 /** `barSlot`: where the phone order bar is drawn (see OrderBar). */
 export function BuyBox({ product, barSlot, children }) {
   const { variants } = product;
-  const [selectedId, setSelectedId] = useState(variants[0].id);
+  // Start with a pack that can be ordered
+  const [selectedId, setSelectedId] = useState((variants.find(inStock) ?? variants[0]).id);
   const selected = variants.find((variant) => variant.id === selectedId) ?? variants[0];
 
   return (

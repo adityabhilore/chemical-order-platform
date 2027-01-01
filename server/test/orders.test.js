@@ -94,6 +94,8 @@ describe('sending an order request', () => {
     assert.equal(cart.body.data.cart.items.length, 0);
 
     await mail.settled();
+    const reread = await customer.agent.get(`${API}/${order.orderNumber}`);
+    assert.equal(reread.body.data.order.confirmationEmail, 'SENT');
     const logs = await prisma.notificationLog.findMany({ orderBy: { createdAt: 'asc' } });
     assert.deepEqual(logs.map((log) => [log.type, log.recipient, log.status]).sort(), [
       ['ORDER_REQUEST_ADMIN', 'team@example.com', 'SENT'],
@@ -125,6 +127,10 @@ describe('sending an order request', () => {
       assert.equal(log.attempts, 1);
       assert.match(log.lastError, /SMTP connection refused/);
     }
+    // The customer is not told that a copy was sent (D-076)
+    const { orderNumber } = res.body.data.order;
+    const order = (await customer.agent.get(`${API}/${orderNumber}`)).body.data.order;
+    assert.equal(order.confirmationEmail, 'FAILED');
   });
 
   test('order numbers go up one by one, and a double click makes only one order', async () => {
@@ -165,6 +171,18 @@ describe('sending an order request', () => {
     assert.equal((await customer.agent.get('/api/v1/cart')).body.data.cart.items.length, 2);
   });
 
+  test('a pack that went out of stock stops the request (D-076)', async () => {
+    await fillCart();
+    await prisma.productVariant.update({
+      where: { id: catalogue.priced.id },
+      data: { availability: 'OUT_OF_STOCK' },
+    });
+    const res = await place({ addressId: customer.address.id });
+    assert.equal(res.status, 409);
+    assert.match(res.body.error.details[0].message, /Acetone: .*out of stock/);
+    assert.equal(await prisma.order.count(), 0);
+  });
+
   test('a later catalogue change never alters the saved order (snapshot)', async () => {
     await fillCart();
     const { orderNumber } = (await place({ addressId: customer.address.id })).body.data.order;
@@ -178,6 +196,69 @@ describe('sending an order request', () => {
     assert.equal(order.items.find((i) => i.variantSku === 'ACE-AR-2.5L').unitPrice, '1500');
     assert.equal(order.items[0].productName, 'Acetone');
     assert.equal(order.address.city, 'Pune');
+  });
+});
+
+describe('order again (D-076)', () => {
+  const reorder = (orderNumber, agent = customer.agent) =>
+    agent.post(`${API}/${orderNumber}/reorder`).set('Origin', ORIGIN);
+  const change = (variantId, data) =>
+    prisma.productVariant.update({ where: { id: variantId }, data });
+  const quantities = (cart) =>
+    Object.fromEntries(cart.items.map((line) => [line.variantId, line.quantity]));
+  let orderNumber;
+
+  beforeEach(async () => {
+    await fillCart();
+    orderNumber = (await place({ addressId: customer.address.id })).body.data.order.orderNumber;
+  });
+
+  test("fills the cart at today's price; a second click changes nothing; no order is sent", async () => {
+    await change(catalogue.priced.id, { price: '1600' });
+    const res = await reorder(orderNumber);
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const { cart, added, adjusted, skipped } = res.body.data;
+    assert.deepEqual([added, adjusted, skipped], [2, 0, []]);
+    assert.deepEqual(quantities(cart), { [catalogue.priced.id]: 4, [catalogue.quote.id]: 1 });
+    assert.equal(cart.summary.subtotal, '6400.00');
+    const again = await Promise.all([reorder(orderNumber), reorder(orderNumber)]);
+    for (const { body } of again) assert.deepEqual(quantities(body.data.cart), quantities(cart));
+    assert.equal(await prisma.order.count(), 1);
+    const body = JSON.stringify(res.body);
+    for (const secret of PRIVATE.filter((name) => name !== 'variantId'))
+      assert.ok(!body.includes(secret), `answer must not contain "${secret}"`);
+  });
+
+  test('packs that cannot be ordered are skipped with the reason', async () => {
+    await change(catalogue.priced.id, { availability: 'OUT_OF_STOCK' });
+    await change(catalogue.quote.id, { isActive: false });
+    const { added, skipped, cart } = (await reorder(orderNumber)).body.data;
+    assert.equal(added, 0);
+    assert.deepEqual(skipped.map((item) => `${item.name}: ${item.reason}`).sort(), [
+      'Acetone, 2.5 L: out of stock',
+      'Acetone, 200 L HDPE drum: no longer available',
+    ]);
+    assert.equal(cart.items.length, 0);
+  });
+
+  test('a new minimum raises the quantity; a larger quantity in the cart is kept', async () => {
+    await change(catalogue.priced.id, { minOrderQty: 5, orderQtyStep: 3 });
+    const first = (await reorder(orderNumber)).body.data;
+    assert.equal(quantities(first.cart)[catalogue.priced.id], 6);
+    assert.equal(first.adjusted, 1);
+    await customer.agent
+      .patch(`/api/v1/cart/items/${catalogue.priced.id}`)
+      .set('Origin', ORIGIN)
+      .send({ quantity: 30 });
+    const second = (await reorder(orderNumber)).body.data;
+    assert.equal(quantities(second.cart)[catalogue.priced.id], 30);
+    assert.equal(second.adjusted, 0);
+  });
+
+  test("another customer's order answers 404 and their cart stays empty", async () => {
+    const other = await loginCustomer(app, { email: 'other@example.com' });
+    assert.equal((await reorder(orderNumber, other.agent)).status, 404);
+    assert.equal(await prisma.cartItem.count(), 0);
   });
 });
 

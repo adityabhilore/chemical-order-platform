@@ -207,6 +207,10 @@ await page.waitForURL(/\/account\/orders\/ORQ-\d{4}-\d{6}$/, { timeout: 10000 })
 await page.unroute(/OrderDetailPage.*\.js/);
 const orderNumber = page.url().split('/').pop();
 check('placed: success message', await visible(page.getByText('Your order request was sent')));
+check(
+  'placed: says the copy was emailed',
+  await visible(page.getByText(`We emailed a copy to ${EMAIL}.`), 8000),
+);
 check('placed: pending', await visible(page.locator('h1').getByText('Pending')));
 const steps = page.getByRole('list', { name: 'Progress' }).getByRole('listitem');
 check(
@@ -286,6 +290,81 @@ check(
   outbox().some((m) => m.subject === `Cancelled: order request ${orderNumber}`),
 );
 
+// ---- Order again, out of stock (D-076) -----------------------------------------------------------------
+const api = `${BASE}/api/v1`;
+const adminApi = await browser.newContext({ extraHTTPHeaders: { origin: BASE } });
+await adminApi.request.post(`${api}/auth/login`, {
+  data: { email: ADMIN.email, password: ADMIN.password },
+});
+const acetoneId = (
+  await (await adminApi.request.get(`${api}/admin/products?q=Acetone`)).json()
+).data.items.find((item) => item.name === 'Acetone').id;
+const drumPack = (
+  await (await adminApi.request.get(`${api}/admin/products/${acetoneId}`)).json()
+).data.product.variants.find((variant) => Number(variant.packSize) === 200);
+const setDrum = async (availability) =>
+  check(
+    `setup: drum is ${availability}`,
+    (
+      await adminApi.request.patch(`${api}/admin/variants/${drumPack.id}`, {
+        data: { availability },
+      })
+    ).ok(),
+  );
+
+await page.getByRole('button', { name: 'Order again' }).click();
+check(
+  'order again: cart panel opens with both items',
+  await visible(panel().getByText('(2 items)')),
+);
+check('order again: same quantities', await visible(panel().getByText('₹9,000.00')));
+await panel().getByRole('button', { name: 'Keep shopping' }).click();
+await panel().waitFor({ state: 'hidden' });
+
+await setDrum('OUT_OF_STOCK');
+await page.goto(`${BASE}/cart`, { waitUntil: 'networkidle' });
+const drumLine = page.locator('main article').filter({ hasText: '200 L' });
+check(
+  'out of stock: cart line marked, no quantity box, checkout blocked',
+  (await visible(drumLine.getByText(/This pack is out of stock/))) &&
+    (await drumLine.getByRole('spinbutton').count()) === 0 &&
+    (await page.getByRole('button', { name: 'Continue to checkout' }).isDisabled()),
+);
+await page.screenshot({ path: `${OUT}/cart-out-of-stock-1280.png`, fullPage: true });
+await drumLine.getByRole('button', { name: /^Remove/ }).click();
+await dialog().getByRole('button', { name: 'Remove' }).click();
+check(
+  'out of stock: after removing it, checkout works',
+  await visible(page.getByRole('link', { name: 'Continue to checkout' })),
+);
+await page.goto(`${BASE}/account/orders/${orderNumber}`, { waitUntil: 'networkidle' });
+await page.getByRole('button', { name: 'Order again' }).click();
+check(
+  'order again: says which item was left out',
+  (await visible(page.getByText('Some items are in your cart, others could not be added'))) &&
+    (await visible(page.getByText('Acetone, 200 L HDPE drum: out of stock'))),
+);
+await page.screenshot({ path: `${OUT}/order-again-1280.png` });
+await page.goto(`${BASE}/products/acetone`, { waitUntil: 'networkidle' });
+await buyBox.getByText('200 L HDPE drum').click();
+check(
+  'out of stock: product page explains, no order button',
+  (await visible(buyBox.getByText(/out of stock and cannot be ordered now/))) &&
+    (await buyBox.getByRole('button', { name: /^Add to cart/ }).count()) === 0 &&
+    (await visible(drum.getByText('Cannot be ordered now'))),
+);
+await page.screenshot({ path: `${OUT}/product-out-of-stock-1280.png` });
+await setDrum('ON_REQUEST');
+await adminApi.close();
+// The phone part below starts with an empty cart
+await page.goto(`${BASE}/cart`, { waitUntil: 'networkidle' });
+await page
+  .locator('main article')
+  .getByRole('button', { name: /^Remove/ })
+  .click();
+await dialog().getByRole('button', { name: 'Remove' }).click();
+check('order again: cart emptied', await visible(page.getByText('Your cart is empty')));
+
 // ---- Address book ----------------------------------------------------------------------------------
 await page.goto(`${BASE}/account/addresses`, { waitUntil: 'networkidle' });
 check(
@@ -331,6 +410,26 @@ check(
   'profile: saved',
   (await visible(page.getByText('Your details are saved'))) &&
     (await visible(page.getByText('Patil Agro Chemicals'))),
+);
+
+// ---- Change password (D-076) -----------------------------------------------------------------------------
+await page.getByRole('button', { name: 'Change password' }).click();
+await dialog().getByLabel('Current password').fill('NotMyPassword1');
+await dialog().getByLabel('New password', { exact: false }).first().fill('MeeraChanged2026');
+await dialog().getByLabel('Confirm new password').fill('MeeraChanged2026');
+await page.screenshot({ path: `${OUT}/change-password-1280.png` });
+await dialog().getByRole('button', { name: 'Change password' }).click();
+check(
+  'password: wrong current password shown at the field',
+  await visible(dialog().getByText('This is not your current password')),
+);
+await dialog().getByLabel('Current password').fill('MeeraPass2026');
+await dialog().getByRole('button', { name: 'Change password' }).click();
+check('password: changed', await visible(page.getByText('Your password is changed.')));
+await page.reload({ waitUntil: 'networkidle' });
+check(
+  'password: still logged in on this device',
+  await visible(page.getByRole('button', { name: 'Change password' })),
 );
 
 // ---- Forgot / reset password ------------------------------------------------------------------------------

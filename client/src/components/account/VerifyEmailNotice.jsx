@@ -53,9 +53,9 @@ export function VerifyEmailNotice({ className }) {
     >
       <MailWarning className="size-5 shrink-0 text-warning-800" aria-hidden="true" />
       <p className="flex-1 text-sm text-warning-800">
-        <strong className="font-semibold">Please confirm your email.</strong> We sent a link to{' '}
-        <span className="font-medium break-all">{user.email}</span>. You need a confirmed email to
-        send order requests.
+        <strong className="font-semibold">Please confirm your email.</strong> Open the link in the
+        email to <span className="font-medium break-all">{user.email}</span>. No email? Check your
+        spam folder or send a new link. You need a confirmed email to send order requests.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" loading={checking} onClick={check}>

@@ -183,6 +183,21 @@ check('sort: Z-A', (await cards().first().innerText()).includes('Toluene'));
 
 await page.goto(BASE + '/products?q=zzzz-nothing', { waitUntil: 'networkidle' });
 check('empty: no products found', await page.getByText('No products found').isVisible());
+// "Ask us for this product" (D-076)
+await page.getByRole('button', { name: 'Ask us for this product' }).click();
+const ask = page.getByRole('dialog', { name: 'Ask us for this product' });
+check(
+  'empty: ask dialog has the searched words',
+  (await ask.getByLabel('Message').inputValue()).includes('"zzzz-nothing"'),
+);
+await ask.getByLabel('Your name').fill('Ravi Kumar');
+await ask.getByLabel('Email').fill('ravi.ask@example.com');
+await page.screenshot({ path: `${OUT}/ask-product-1280.png` });
+await ask.getByRole('button', { name: 'Send message' }).click();
+await ask.getByText('Thank you, we received your message').waitFor();
+check('empty: request for a product sent', true);
+await page.keyboard.press('Escape');
+await ask.waitFor({ state: 'hidden' });
 await page.getByRole('button', { name: 'Clear all filters' }).click();
 check('empty: clear goes back', await waitCards(3));
 

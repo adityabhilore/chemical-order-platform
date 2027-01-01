@@ -611,3 +611,11 @@ Replaces the opening-page part of D-069. Opening the website (`/`) now goes to t
 - **Few items:** 1 or 2 products are wide cards (photo beside the text); 1 to 3 categories are wider tiles; on the home page a single article is a wide card. With more items the normal grid returns by itself.
 - **Messages (toasts):** at most 2 at once; the oldest message goes first, errors are kept as long as possible.
 - **Admin → Products below 1024 px:** cards instead of a wide table (`renderCard` of `DataTable`; other lists can use it too).
+
+## D-076 · Customer fixes: ask for a product, out of stock, honest email messages, order again, change password — Accepted (owner, 01-01-2027)
+
+- **Ask us for this product:** when a search finds nothing, a button opens the enquiry form (D-065) with the searched words already in the message.
+- **Out of stock:** a pack with availability "Out of stock" cannot be added to the cart or sent in an order request (the server refuses it: `OUT_OF_STOCK`). The product page explains this and points to "Ask about this product"; the price box starts with a pack that can be ordered. A pack that goes out of stock while it is in a cart is marked there and must be removed before checkout. "Available on request" packs can still be ordered.
+- **Email messages say what really happened:** the order page says "We emailed a copy" only when the email was sent (`confirmationEmail` in the customer's order: PENDING, SENT or FAILED). "Send a new link" waits for the email and shows an error when it cannot be sent. "Forgot password" says so when email is not set up, with the same answer for every address, so it still does not show which emails have an account (D-054). The enquiry form promises a copy only when email is set up.
+- **Order again:** a button on every order request puts its packs back in the cart at today's price (`POST /orders/:orderNumber/reorder`). Nothing is sent. Packs that cannot be ordered now are listed with the reason; quantities go up to today's minimum order; a larger quantity already in the cart is kept.
+- **Change password:** on My account, for customers and admins; the current password is needed. This device stays logged in, every other session ends and unused reset links stop working. (Another device can keep reading for at most 15 minutes, until its short access token ends, as after a reset.)
