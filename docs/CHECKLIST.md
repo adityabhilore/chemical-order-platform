@@ -447,6 +447,7 @@ Started 18-12-2026 after the owner approved Phase 8.
 ### Customer fixes (01-01-2027)
 
 - ✅ D-076: "Ask us for this product" when a search finds nothing; out-of-stock packs cannot be ordered; messages say an email was sent only when it was; "Order again"; change password on My account
+- ✅ Dialogs: text is always left-aligned (it was centred in "Ask us for this product"), one "show password" eye in Edge, and a form dialog never clears a field filled in the moment it opens
 - ⬜ Owner: fill in the email settings (`SMTP_*`, `MAIL_FROM`, `ADMIN_NOTIFY_EMAIL` in `server/.env`): without them new customers cannot confirm their email, so they cannot send an order request
 
 ## Phase 10: AWS deployment — ⏸️ on hold

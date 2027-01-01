@@ -66,7 +66,7 @@ export function Modal({
         if (event.target === dialogRef.current) requestClose();
       }}
       className={cn(
-        'm-auto w-[calc(100%-2rem)] rounded-2xl bg-white p-0 text-neutral-900 shadow-xl',
+        'm-auto w-[calc(100%-2rem)] rounded-2xl bg-white p-0 text-left text-neutral-900 shadow-xl',
         'max-h-[calc(100dvh-2rem)] backdrop:bg-primary-950/40 backdrop:backdrop-blur-sm open:animate-pop-in',
         SIZES[size],
       )}

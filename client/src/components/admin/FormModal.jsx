@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react';
+import { useId, useLayoutEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { showSaveError, toFormValues } from '../../lib/forms.js';
@@ -33,7 +33,9 @@ export function FormModal({
   const form = useForm({ resolver: zodResolver(schema), defaultValues: defaults });
   const { reset, handleSubmit, setError, formState } = form;
 
-  useEffect(() => {
+  // Layout effect: done before the dialog can be used, so it never clears something that was
+  // already filled in (e.g. by a password manager)
+  useLayoutEffect(() => {
     if (open) reset(toFormValues(record, defaults));
   }, [open, record, defaults, reset]);
 

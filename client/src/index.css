@@ -247,6 +247,11 @@
 }
 
 @layer base {
+  /* Edge adds its own "show password" eye; PasswordField already has one */
+  input::-ms-reveal {
+    display: none;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
