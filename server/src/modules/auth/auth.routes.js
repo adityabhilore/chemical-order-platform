@@ -3,13 +3,14 @@ import {
   resetPasswordSchema,
   verifyEmailSchema,
 } from '@bhilore/shared/schemas/account';
-import { loginSchema, registerSchema } from '@bhilore/shared/schemas/auth';
+import { changePasswordSchema, loginSchema, registerSchema } from '@bhilore/shared/schemas/auth';
 import { Router } from 'express';
 import { optionalAuth, requireAuth } from '../../middleware/auth.js';
 import {
   emailLimiter,
   linkLimiter,
   loginLimiter,
+  passwordLimiter,
   refreshLimiter,
   registerLimiter,
 } from '../../middleware/security.js';
@@ -23,6 +24,13 @@ router.post('/login', loginLimiter, validateBody(loginSchema), controller.login)
 router.post('/refresh', refreshLimiter, controller.refresh);
 router.post('/logout', controller.logout);
 router.get('/me', optionalAuth, controller.me);
+router.post(
+  '/change-password',
+  requireAuth,
+  passwordLimiter,
+  validateBody(changePasswordSchema),
+  controller.changePassword,
+);
 
 // Email links (Phase 6, decisions D-053 and D-054)
 router.post('/resend-verification', emailLimiter, requireAuth, controller.resendVerification);

@@ -66,8 +66,14 @@ export async function forgotPassword(req, res) {
   await emailLinks.requestPasswordReset(req.body.email);
   res.json({
     success: true,
-    data: { message: 'If an account exists for this email, we have sent a reset link.' },
+    data: { message: 'If an account exists for this email, a reset link is on its way.' },
   });
+}
+
+// POST /auth/change-password (logged in): other devices are logged out, this one stays in
+export async function changePassword(req, res) {
+  setAuthCookies(res, await authService.changePassword(req.user, req.body, requestMeta(req)));
+  res.json({ success: true, data: { changed: true } });
 }
 
 // POST /auth/reset-password: every session is ended; the user logs in with the new password

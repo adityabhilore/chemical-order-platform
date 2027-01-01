@@ -78,11 +78,32 @@ export const registerFormSchema = registerSchema
     message: 'Passwords do not match',
   });
 
+const passwordInput = (message) =>
+  z.string({ error: message }).min(1, message).max(200, 'Password is too long');
+
+const changePasswordFields = z.object({
+  currentPassword: passwordInput('Enter your current password'),
+  newPassword: newPasswordSchema,
+});
+const differentPassword = [
+  (data) => data.newPassword !== data.currentPassword,
+  { path: ['newPassword'], message: 'Choose a password different from your current one' },
+];
+
+/** POST /auth/change-password (logged in) */
+export const changePasswordSchema = changePasswordFields.refine(...differentPassword);
+
+/** Change password form in the browser: the same rules plus "confirm password". */
+export const changePasswordFormSchema = changePasswordFields
+  .extend({ confirmPassword: passwordInput('Confirm your new password') })
+  .refine(...differentPassword)
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Passwords do not match',
+  });
+
 /** POST /auth/login */
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z
-    .string({ error: 'Enter your password' })
-    .min(1, 'Enter your password')
-    .max(200, 'Password is too long'),
+  password: passwordInput('Enter your password'),
 });

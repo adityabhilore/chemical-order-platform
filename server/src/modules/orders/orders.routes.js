@@ -22,5 +22,6 @@ router.post('/', orderLimiter, validateBody(placeOrderSchema), controller.placeO
 router.get('/', controller.listOrders);
 router.get('/:orderNumber', controller.getOrder);
 router.post('/:orderNumber/cancel', validateBody(cancelOrderSchema), controller.cancelOrder);
+router.post('/:orderNumber/reorder', controller.reorder);
 
 export default router;

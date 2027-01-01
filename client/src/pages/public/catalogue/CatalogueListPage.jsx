@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router';
 import { CatalogueFilters } from '../../../components/catalogue/CatalogueFilters.jsx';
 import { ProductCardSkeleton } from '../../../components/catalogue/ProductCard.jsx';
 import { ProductGrid } from '../../../components/catalogue/ProductGrid.jsx';
+import { AskForProduct } from '../../../components/storefront/AskForProduct.jsx';
 import { Container } from '../../../components/layout/Container.jsx';
 import { Drawer } from '../../../components/layout/Drawer.jsx';
 import {
@@ -220,15 +221,20 @@ export default function CatalogueListPage() {
                     icon={PackageSearch}
                     title="No products found"
                     description={
-                      chips.length
-                        ? 'Try another search or remove some filters.'
-                        : 'Products will appear here as soon as they are added.'
+                      values.q
+                        ? 'Check the spelling or try the CAS number. We may still be able to get it for you: just ask.'
+                        : chips.length
+                          ? 'Try another search or remove some filters.'
+                          : 'Products will appear here as soon as they are added.'
                     }
                     action={
                       chips.length ? (
-                        <Button variant="secondary" onClick={clearAll}>
-                          Clear all filters
-                        </Button>
+                        <div className="flex flex-wrap justify-center gap-3">
+                          {values.q && <AskForProduct key={values.q} search={values.q} />}
+                          <Button variant="secondary" onClick={clearAll}>
+                            Clear all filters
+                          </Button>
+                        </div>
                       ) : undefined
                     }
                   />

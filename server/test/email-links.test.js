@@ -109,6 +109,18 @@ describe('confirm email', () => {
   });
 });
 
+describe('confirm email when sending fails (D-076)', () => {
+  test('asking for a new link answers 503 instead of "sent"', async () => {
+    const { agent } = await loginCustomer(app, { verified: false });
+    mail.restore();
+    mail = fakeMailer({ fail: true });
+    const res = await agent.post(`${AUTH}/resend-verification`).set('Origin', ORIGIN);
+    assert.equal(res.status, 503);
+    assert.equal(res.body.error.code, 'EMAIL_UNAVAILABLE');
+    assert.equal((await prisma.notificationLog.findFirst()).status, 'FAILED');
+  });
+});
+
 describe('reset password', () => {
   test('same answer for known and unknown emails; email only to the real account', async () => {
     await loginCustomer(app);
@@ -189,14 +201,16 @@ describe('reset password', () => {
     assert.equal(res.body.error.code, 'LINK_EXPIRED');
   });
 
-  test('without SMTP the email is logged as FAILED, and the answer is unchanged', async () => {
+  test('without SMTP everyone is told that no email can be sent (D-076); logged as FAILED', async () => {
     mail.restore();
     await loginCustomer(app);
-    const res = await request(app)
-      .post(`${AUTH}/forgot-password`)
-      .set('Origin', ORIGIN)
-      .send({ email: 'buyer@example.com' });
-    assert.equal(res.status, 200);
+    const forgot = (email) =>
+      request(app).post(`${AUTH}/forgot-password`).set('Origin', ORIGIN).send({ email });
+    const known = await forgot('buyer@example.com');
+    const unknown = await forgot('nobody@example.com');
+    assert.equal(known.status, 503);
+    assert.equal(known.body.error.code, 'EMAIL_UNAVAILABLE');
+    assert.deepEqual(known.body, unknown.body); // never tells which emails have an account
     const { whenIdle } = await import('../src/modules/notifications/notifications.service.js');
     await whenIdle();
     const log = await prisma.notificationLog.findFirst();

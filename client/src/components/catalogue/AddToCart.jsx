@@ -14,7 +14,7 @@ import { OrderBar } from './OrderBar.jsx';
 /**
  * Number of packs + "Add to cart" for one pack size. After adding, the slide-out cart
  * opens with the new total. Visitors are asked to log in (and come back here); admins are
- * told ordering is for customer accounts.
+ * told ordering is for customer accounts. A pack that is out of stock cannot be ordered.
  * `prominent`: larger, for the price box at the top of the product page.
  * `barSlot`: element for the phone order bar, shown while this button is off the screen.
  */
@@ -31,6 +31,16 @@ export function AddToCart({ productName, variant, prominent = false, barSlot = n
   const pack = formatPack(variant.packSize, variant.packUnit, variant.packagingType);
   const bar = { slot: inView ? null : barSlot, pack, price: variant.price };
 
+  if (variant.availability === 'OUT_OF_STOCK') {
+    return prominent ? (
+      <p className="rounded-xl bg-neutral-50 px-4 py-3 text-sm text-neutral-700">
+        This pack is out of stock and cannot be ordered now. Use &ldquo;Ask about this
+        product&rdquo; and we will tell you when it is available.
+      </p>
+    ) : (
+      <p className="text-xs text-neutral-600">Cannot be ordered now</p>
+    );
+  }
   if (status === 'loading') {
     return <div ref={areaRef} className={prominent ? 'h-10' : 'h-8'} aria-hidden="true" />;
   }

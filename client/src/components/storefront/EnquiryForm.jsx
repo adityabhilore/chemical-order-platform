@@ -19,7 +19,7 @@ const FIELDS = ['name', 'companyName', 'email', 'phone', 'message', 'productId']
 export function EnquiryForm({ product, defaultMessage = '', onSent, idPrefix = 'enquiry' }) {
   const toast = useToast();
   const { user } = useAuth();
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(null); // the server's answer once sent
   const {
     register,
     handleSubmit,
@@ -41,8 +41,7 @@ export function EnquiryForm({ product, defaultMessage = '', onSent, idPrefix = '
 
   async function onSubmit(values) {
     try {
-      await api.post('/enquiries', values);
-      setSent(true);
+      setSent(await api.post('/enquiries', values));
       toast.success('Message sent. Our team will reply soon.');
       onSent?.();
     } catch (error) {
@@ -61,15 +60,15 @@ export function EnquiryForm({ product, defaultMessage = '', onSent, idPrefix = '
             Thank you, we received your message
           </p>
           <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-            Our team will reply by email or phone. A copy of your message was sent to your email
-            address.
+            Our team will reply by email or phone.
+            {sent.emailCopy && ' We are also emailing you a copy of your message.'}
           </p>
         </div>
         <Button
           variant="secondary"
           onClick={() => {
             reset(); // back to the starting values (your details stay filled in when logged in)
-            setSent(false);
+            setSent(null);
           }}
         >
           Send another message

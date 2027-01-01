@@ -118,6 +118,35 @@ describe('adding and changing', () => {
   });
 });
 
+describe('out of stock (D-076)', () => {
+  const setAvailability = (variantId, availability) =>
+    prisma.productVariant.update({ where: { id: variantId }, data: { availability } });
+
+  test('cannot be added', async () => {
+    await setAvailability(catalogue.priced.id, 'OUT_OF_STOCK');
+    const res = await add(catalogue.priced.id, 2);
+    assert.equal(res.status, 409);
+    assert.equal(res.body.error.code, 'OUT_OF_STOCK');
+    assert.equal(await prisma.cartItem.count(), 0);
+  });
+
+  test('already in the cart: marked, not counted, blocks checkout until back in stock', async () => {
+    await add(catalogue.priced.id, 2);
+    await setAvailability(catalogue.priced.id, 'OUT_OF_STOCK');
+    const { items, summary } = (await agent.get(API)).body.data.cart;
+    assert.equal(items[0].problem.code, 'OUT_OF_STOCK');
+    assert.equal(summary.subtotal, '0.00');
+    assert.equal(summary.canCheckout, false);
+    const change = await agent
+      .patch(`${API}/items/${catalogue.priced.id}`)
+      .set('Origin', ORIGIN)
+      .send({ quantity: 4 });
+    assert.equal(change.status, 409);
+    await setAvailability(catalogue.priced.id, 'IN_STOCK');
+    assert.equal((await agent.get(API)).body.data.cart.summary.canCheckout, true);
+  });
+});
+
 describe('when the catalogue changes', () => {
   test('a pack switched off stays in the cart, marked, and blocks checkout', async () => {
     await add(catalogue.priced.id, 2);

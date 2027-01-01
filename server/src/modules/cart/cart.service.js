@@ -52,6 +52,9 @@ export function isOrderable(variant) {
   );
 }
 
+const isOutOfStock = (variant) => variant.availability === 'OUT_OF_STOCK';
+const OUT_OF_STOCK_MESSAGE = 'This pack is out of stock. Please remove it or ask us about it.';
+
 /** A price only counts when it is confirmed (rule 4). */
 export const confirmedPrice = (variant) =>
   variant.priceStatus === 'CONFIRMED' && variant.price !== null
@@ -66,6 +69,7 @@ export function lineProblem(variant, quantity) {
       message: 'This product is no longer available. Please remove it.',
     };
   }
+  if (isOutOfStock(variant)) return { code: 'OUT_OF_STOCK', message: OUT_OF_STOCK_MESSAGE };
   const message = quantityProblem(quantity, variant);
   return message ? { code: 'QUANTITY', message } : null;
 }
@@ -141,6 +145,13 @@ async function findOrderableVariant(variantId) {
   return variant;
 }
 
+function refuseOutOfStock(variant) {
+  if (!isOutOfStock(variant)) return;
+  throw new AppError(409, 'This pack is out of stock right now. Please ask us about it.', {
+    code: 'OUT_OF_STOCK',
+  });
+}
+
 const quantityError = (message) =>
   new AppError(400, message, {
     code: 'VALIDATION_ERROR',
@@ -150,6 +161,7 @@ const quantityError = (message) =>
 /** POST /cart/items: adds packs (to what is already in the cart for this pack). */
 export async function addItem(userId, { variantId, quantity }) {
   const variant = await findOrderableVariant(variantId);
+  refuseOutOfStock(variant);
   const existing = await prisma.cartItem.findUnique({
     where: { userId_variantId: { userId, variantId } },
     select: { quantity: true },
@@ -193,6 +205,7 @@ export async function setQuantity(userId, variantId, quantity) {
       code: 'UNAVAILABLE',
     });
   }
+  refuseOutOfStock(item.variant);
   const problem = quantityProblem(quantity, item.variant);
   if (problem) throw quantityError(problem);
   await prisma.cartItem.update({
@@ -200,6 +213,61 @@ export async function setQuantity(userId, variantId, quantity) {
     data: { quantity },
   });
   return getCart(userId);
+}
+
+/**
+ * "Order again": puts packs of an earlier order back in the cart, inside the caller's
+ * transaction, at today's price and rules. Packs that cannot be ordered now are skipped and
+ * reported. A pack already in the cart keeps the larger quantity, so a second click changes
+ * nothing. lines: [{ variantId, quantity, name }]; returns { added, adjusted, skipped }.
+ */
+export async function addOrderedItems(tx, userId, lines) {
+  const [variants, cart] = await Promise.all([
+    tx.productVariant.findMany({
+      where: { id: { in: lines.map((line) => line.variantId).filter(Boolean) } },
+      select: CART_VARIANT_SELECT,
+    }),
+    tx.cartItem.findMany({ where: { userId }, select: { variantId: true, quantity: true } }),
+  ]);
+  const variantById = new Map(variants.map((variant) => [variant.id, variant]));
+  const inCart = new Map(cart.map((item) => [item.variantId, item.quantity]));
+  const result = { added: 0, adjusted: 0, skipped: [] };
+
+  for (const { variantId, quantity, name } of lines) {
+    const variant = variantById.get(variantId);
+    const skip = (reason) => result.skipped.push({ name, reason });
+    if (!variant || !isOrderable(variant)) {
+      skip('no longer available');
+      continue;
+    }
+    if (isOutOfStock(variant)) {
+      skip('out of stock');
+      continue;
+    }
+    // The minimum or step may have changed since the order: go up to the next allowed number
+    const { minOrderQty, orderQtyStep } = variant;
+    const allowed = Math.ceil(Math.max(quantity, minOrderQty) / orderQtyStep) * orderQtyStep;
+    if (quantityProblem(allowed, variant)) {
+      skip('quantity not possible now');
+      continue;
+    }
+    const existing = inCart.get(variantId);
+    if (existing === undefined && inCart.size >= ACCOUNT_LIMITS.maxCartLines) {
+      skip('your cart is full');
+      continue;
+    }
+    if (existing === undefined || existing < allowed) {
+      await tx.cartItem.upsert({
+        where: { userId_variantId: { userId, variantId } },
+        create: { userId, variantId, quantity: allowed },
+        update: { quantity: allowed },
+      });
+      inCart.set(variantId, allowed);
+      if (allowed !== quantity) result.adjusted += 1;
+    }
+    result.added += 1;
+  }
+  return result;
 }
 
 export async function removeItem(userId, variantId) {

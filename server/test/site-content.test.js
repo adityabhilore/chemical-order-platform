@@ -300,7 +300,7 @@ describe('enquiries', () => {
     const catalogue = await seedCatalogue();
     const res = await publicPost('/enquiries', { ...enquiry, productId: catalogue.acetone.id });
     assert.equal(res.status, 201, JSON.stringify(res.body));
-    assert.deepEqual(res.body.data, { received: true });
+    assert.deepEqual(res.body.data, { received: true, emailCopy: true });
 
     const saved = await prisma.enquiry.findFirst();
     assert.equal(saved.email, 'ravi@example.com');
@@ -330,9 +330,19 @@ describe('enquiries', () => {
   test('the hidden trap field: answer looks fine, nothing is saved or sent', async () => {
     const res = await publicPost('/enquiries', { ...enquiry, website: 'http://spam.example' });
     assert.equal(res.status, 201);
+    assert.deepEqual(res.body.data, { received: true, emailCopy: true }); // same as a real one
     await mail.settled();
     assert.equal(await prisma.enquiry.count(), 0);
     assert.equal(mail.sent.length, 0);
+  });
+
+  test('without SMTP the answer does not promise a copy by email (D-076)', async () => {
+    mail.restore();
+    const res = await publicPost('/enquiries', enquiry);
+    assert.deepEqual(res.body.data, { received: true, emailCopy: false });
+    assert.equal(await prisma.enquiry.count(), 1);
+    await mail.settled();
+    mail = fakeMailer();
   });
 
   test('email failure: the enquiry still exists and the team email can be retried', async () => {
